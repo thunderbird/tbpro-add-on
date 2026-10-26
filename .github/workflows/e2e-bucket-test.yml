@@ -211,6 +211,8 @@ jobs:
         working-directory: packages/send/e2e
         shell: bash
         run: |
+          # mise.toml (unlike .tool-versions) must be trusted, and CI can't answer the prompt.
+          mise trust "$GITHUB_WORKSPACE/mise.toml"
           mise install
           mise exec -- node --version
 
