@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { fetchWithLogoutCheck } from '@send-frontend/lib/trpc';
+import {
+  fetchWithLogoutCheck,
+  refreshSessionCookie,
+} from '@send-frontend/lib/trpc';
 
 const { mockGetAccessToken, mockRecover, mockSubscriptionRequired } =
   vi.hoisted(() => ({
@@ -112,7 +115,7 @@ describe('fetchWithLogoutCheck (#960)', () => {
   });
 });
 
-describe('subscription gate (thunderbird-accounts#1443)', () => {
+describe('subscription gate and cookie renewal (thunderbird-accounts#1443)', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.clearAllMocks();
@@ -134,5 +137,43 @@ describe('subscription gate (thunderbird-accounts#1443)', () => {
     expect(mockRecover).not.toHaveBeenCalled(); // the session itself is fine
     expect(fetchFn).toHaveBeenCalledTimes(1);
     expect(res).toBe(original);
+  });
+
+  it('presents the OIDC access token when renewing the session cookie', async () => {
+    mockGetAccessToken.mockResolvedValue('tok123');
+    let url: unknown;
+    let init: RequestInit | undefined;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((u, opts) => {
+        url = u;
+        init = opts;
+        return Promise.resolve({} as Response);
+      })
+    );
+
+    await refreshSessionCookie();
+
+    expect(String(url)).toMatch(/\/api\/auth\/refresh$/);
+    expect((init?.headers as Headers).get('Authorization')).toBe(
+      'Bearer tok123'
+    );
+    expect(init?.credentials).toBe('include');
+  });
+
+  it('renews by cookie alone when there is no OIDC token (password login)', async () => {
+    mockGetAccessToken.mockResolvedValue(null);
+    let init: RequestInit | undefined;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((_u, opts) => {
+        init = opts;
+        return Promise.resolve({} as Response);
+      })
+    );
+
+    await refreshSessionCookie();
+
+    expect((init?.headers as Headers).has('Authorization')).toBe(false);
   });
 });

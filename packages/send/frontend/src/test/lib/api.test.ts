@@ -9,6 +9,7 @@ import {
   ApiConnection,
   buildApiUrl,
   parseRetryAfterMs,
+  renewSessionCookie,
 } from '@send-frontend/lib/api';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -490,13 +491,93 @@ describe('ApiConnection.call — x-logout session recovery (#960/#974)', () => {
   });
 });
 
-describe('ApiConnection.call — subscription gate (thunderbird-accounts#1443)', () => {
+describe('ApiConnection.call — session cookie renewal and subscription gate (thunderbird-accounts#1443)', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
     mockGetAccessToken.mockReset().mockResolvedValue(null);
     mockRefreshToken.mockReset().mockResolvedValue(null);
     mockSubscriptionRequired.mockReset();
+  });
+
+  it('presents the fresh OIDC token to auth/refresh before retrying a 401', async () => {
+    mockGetAccessToken.mockResolvedValueOnce('stale');
+    mockRefreshToken.mockResolvedValueOnce('fresh');
+
+    const calls: { url: string; init: RequestInit }[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init: RequestInit) => {
+        calls.push({ url, init });
+        const first = calls.length === 1;
+        return {
+          ok: !first,
+          status: first ? 401 : 200,
+          headers: { get: () => null },
+          json: async () => ({ ok: true }),
+        } as unknown as Response;
+      })
+    );
+
+    const api = new ApiConnection(SERVER);
+    const result = await api.call('uploads', {}, 'POST');
+
+    expect(calls.map((c) => c.url)).toEqual([
+      `${SERVER}/api/uploads`,
+      `${SERVER}/api/auth/refresh`,
+      `${SERVER}/api/uploads`,
+    ]);
+    expect(calls[1].init).toMatchObject({
+      credentials: 'include',
+      headers: { Authorization: 'Bearer fresh' },
+    });
+    expect(
+      (calls[2].init.headers as Record<string, string>)['Authorization']
+    ).toBe('Bearer fresh');
+    expect(result).toEqual({ ok: true });
+  });
+
+  it('shares one auth/refresh call between requests whose cookie expired together', async () => {
+    const refreshUrl = `${SERVER}/api/auth/refresh`;
+    let release: () => void = () => {};
+    const fetchFn = vi.fn(
+      () =>
+        new Promise<Response>((resolve) => {
+          release = () => resolve({} as Response);
+        })
+    );
+    vi.stubGlobal('fetch', fetchFn);
+
+    // A multipart upload: several parts are refused in the same moment.
+    const burst = [1, 2, 3].map(() => renewSessionCookie(refreshUrl, 'fresh'));
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+    expect(fetchFn).toHaveBeenCalledWith(
+      refreshUrl,
+      expect.objectContaining({
+        credentials: 'include',
+        headers: { Authorization: 'Bearer fresh' },
+      })
+    );
+
+    release();
+    await Promise.all(burst);
+
+    // A later expiry starts a new renewal rather than reusing the settled one.
+    const later = renewSessionCookie(refreshUrl, 'fresher');
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+    release();
+    await later;
+  });
+
+  it('treats a failed renewal as best-effort', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.reject(new Error('offline')))
+    );
+
+    await expect(
+      renewSessionCookie(`${SERVER}/api/auth/refresh`, 'fresh')
+    ).resolves.toBeUndefined();
   });
 
   it('hands over to the auth store when the backend flags x-subscription-required', async () => {

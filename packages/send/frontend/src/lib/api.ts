@@ -112,6 +112,40 @@ export function parseRetryAfterMs(
   return null;
 }
 
+// Shared in-flight renewals of the backend session cookie, by refresh URL. A
+// burst of requests (a multipart upload) hits the cookie's expiry together;
+// without this each would call auth/refresh, which sits in the tightest
+// rate-limit tier.
+const cookieRenewals = new Map<string, Promise<void>>();
+
+/**
+ * Ask the backend to renew its short-lived session cookie, presenting the OIDC
+ * access token it requires for that. Best-effort: on failure the retried
+ * request reports the 401 itself.
+ */
+export function renewSessionCookie(
+  refreshTokenUrl: string,
+  accessToken: string
+): Promise<void> {
+  let renewal = cookieRenewals.get(refreshTokenUrl);
+  if (!renewal) {
+    renewal = fetch(refreshTokenUrl, {
+      credentials: 'include',
+      mode: 'cors',
+      headers: { Authorization: `Bearer ${accessToken}` },
+    })
+      .then(() => undefined)
+      .catch((error) => {
+        console.debug('Session cookie refresh failed:', error);
+      })
+      .finally(() => {
+        cookieRenewals.delete(refreshTokenUrl);
+      });
+    cookieRenewals.set(refreshTokenUrl, renewal);
+  }
+  return renewal;
+}
+
 export class ApiConnection {
   serverUrl: string;
 
@@ -258,6 +292,12 @@ export class ApiConnection {
           const newToken = await authStore.refreshToken();
 
           if (newToken) {
+            // The 401 may be the backend's session cookie expiring rather
+            // than the OIDC token. That cookie is short-lived and the backend
+            // only renews it for a live, subscribed Keycloak session, so
+            // present the token when asking for a new one.
+            await renewSessionCookie(refreshTokenUrl, newToken);
+
             // Retry with new token
             opts.headers['Authorization'] = `Bearer ${newToken}`;
             resp = await fetch(url, opts);
