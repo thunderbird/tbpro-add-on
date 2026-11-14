@@ -58,7 +58,7 @@ export async function fetchWithLogoutCheck(
     return headers;
   }
 
-  const res = await fetch(url, {
+  let res = await fetch(url, {
     ...options,
     headers: await buildHeaders(),
     credentials: 'include',
@@ -70,7 +70,9 @@ export async function fetchWithLogoutCheck(
       // rather than forcing logout when the refresh token is still alive (#974).
       const authStore = await getAuthStore();
       if (await authStore.recoverOrForceLogout()) {
-        return await fetch(url, {
+        // Fall through with the retry response: the refreshed token may
+        // belong to an account without a subscription.
+        res = await fetch(url, {
           ...options,
           headers: await buildHeaders(),
           credentials: 'include',
@@ -78,6 +80,16 @@ export async function fetchWithLogoutCheck(
       }
     } catch (error) {
       console.error('Forced-logout handling failed:', error);
+    }
+  }
+
+  // The Keycloak session is live but the account has no active subscription:
+  // let the auth store send the user to Accounts.
+  if (res.headers?.get?.('x-subscription-required')) {
+    try {
+      (await getAuthStore()).handleSubscriptionRequired();
+    } catch (error) {
+      console.error('Subscription-required handling failed:', error);
     }
   }
   return res;

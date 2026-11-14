@@ -74,6 +74,20 @@ function isGenuineAuthFailure(error: unknown): boolean {
 // even if several in-flight requests come back with the header at the same time.
 let forcedLogoutInProgress = false;
 
+/**
+ * The backend refused a request because the account has no active
+ * subscription (x-subscription-required). The Keycloak session itself is
+ * fine, so local auth is left alone; the listening page is asked to send the
+ * user to Accounts, where they can subscribe. Dispatched as a window event
+ * for the same reason as the forced logout below: this store is also bundled
+ * into the background script, which cannot import the router.
+ */
+function handleSubscriptionRequired() {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('tbpro:subscription-required'));
+  }
+}
+
 export const useAuthStore = defineStore('auth', () => {
   const { api } = useApiStore();
   const { isExtension, isThunderbirdHost } = useConfigStore();
@@ -766,6 +780,7 @@ export const useAuthStore = defineStore('auth', () => {
     getAccessToken,
     logoutFromOIDC,
     handleForcedLogout,
+    handleSubscriptionRequired,
     recoverOrForceLogout,
     refreshToken,
     loginToKeyCloak, // Alias for loginToOIDC
