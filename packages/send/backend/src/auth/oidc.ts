@@ -109,6 +109,21 @@ export async function introspectToken(
 }
 
 /**
+ * True only when the introspection result carries `is_subscribed: true`.
+ *
+ * Accounts mirrors access into Keycloak as this claim: it is `true` only while
+ * the user is active AND holds a live subscription, and `false` once staff
+ * deactivate the user or the subscription lapses (thunderbird-accounts#1443).
+ * A missing claim counts as `false`. The string form is accepted because a
+ * Keycloak attribute mapper without a JSON type emits strings.
+ */
+export function hasActiveSubscription(
+  result: TokenIntrospectionResponse
+): boolean {
+  return result.is_subscribed === true || result.is_subscribed === 'true';
+}
+
+/**
  * Per-request liveness check for an access token (#960).
  * @returns `true` if Keycloak reports the token active, `false` if it reports
  * it inactive (session revoked/expired), and `null` if introspection could not
@@ -173,10 +188,13 @@ export async function isAccessTokenRevoked(token: string): Promise<boolean> {
 /**
  * Validates an OIDC token and returns user information if valid
  * @param token The access token to validate
- * @returns Promise<{isValid: boolean, userInfo?: any}>
+ * @returns Promise<{isValid: boolean, isSubscribed?: boolean, userInfo?: any}>
  */
 export async function validateOIDCToken(token: string): Promise<{
   isValid: boolean;
+  // Meaningful only when `isValid` is true. Callers must refuse a valid token
+  // that is not subscribed (thunderbird-accounts#1443).
+  isSubscribed?: boolean;
   userInfo?: {
     sub: string;
     email?: string;
@@ -196,6 +214,7 @@ export async function validateOIDCToken(token: string): Promise<{
 
     return {
       isValid: true,
+      isSubscribed: hasActiveSubscription(introspectionResult),
       userInfo: {
         sub: introspectionResult.sub || introspectionResult.username || '',
         email: introspectionResult.email,

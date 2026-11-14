@@ -1,6 +1,6 @@
 import axios from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { isAccessTokenRevoked } from '../../auth/oidc';
+import { isAccessTokenRevoked, validateOIDCToken } from '../../auth/oidc';
 
 vi.mock('axios', () => ({
   default: { post: vi.fn() },
@@ -58,5 +58,30 @@ describe('isAccessTokenRevoked (#960 exp-gated introspection)', () => {
     const token = tokenWithExp(nowSec() + 300, 'error');
 
     expect(await isAccessTokenRevoked(token)).toBe(false);
+  });
+});
+
+describe('validateOIDCToken subscription flag', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    process.env.OIDC_TOKEN_INTROSPECTION_URL = 'https://kc.test/introspect';
+    process.env.OIDC_CLIENT_ID = 'client';
+    process.env.OIDC_CLIENT_SECRET = 'secret';
+  });
+
+  it('reports isSubscribed: true only when the claim is true', async () => {
+    mockedPost.mockResolvedValueOnce({
+      data: { active: true, is_subscribed: true, sub: 'sub-1' },
+    });
+    expect(
+      await validateOIDCToken(tokenWithExp(nowSec() + 300, 'v-sub'))
+    ).toMatchObject({ isValid: true, isSubscribed: true });
+
+    mockedPost.mockResolvedValueOnce({
+      data: { active: true, sub: 'sub-1' },
+    });
+    expect(
+      await validateOIDCToken(tokenWithExp(nowSec() + 300, 'v-unsub'))
+    ).toMatchObject({ isValid: true, isSubscribed: false });
   });
 });

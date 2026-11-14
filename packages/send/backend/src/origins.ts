@@ -1,6 +1,6 @@
 import { NextFunction, Request, Response } from 'express';
 import { getAllowedOrigins } from './auth/client';
-import { X_LOGOUT_HEADER } from './config';
+import { X_LOGOUT_HEADER, X_SUBSCRIPTION_REQUIRED_HEADER } from './config';
 import cors from 'cors';
 
 // Resolved lazily (not at module load) so importing this module — e.g. for
@@ -86,7 +86,8 @@ export const originsHandler = (
       }
     },
     credentials: true,
-    // Expose the forced-logout header so the browser can read it cross-origin (#960)
-    exposedHeaders: [X_LOGOUT_HEADER],
+    // Expose the forced-logout (#960) and subscription-required headers so the
+    // browser can read them cross-origin.
+    exposedHeaders: [X_LOGOUT_HEADER, X_SUBSCRIPTION_REQUIRED_HEADER],
   })(req, res, next);
 };
