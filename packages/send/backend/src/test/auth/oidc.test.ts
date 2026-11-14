@@ -1,6 +1,10 @@
 import axios from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { isAccessTokenRevoked, validateOIDCToken } from '../../auth/oidc';
+import {
+  checkOIDCAccess,
+  getAccessTokenDenial,
+  validateOIDCToken,
+} from '../../auth/oidc';
 
 vi.mock('axios', () => ({
   default: { post: vi.fn() },
@@ -19,7 +23,7 @@ function tokenWithExp(expSeconds: number, salt = 'a'): string {
 
 const nowSec = () => Math.floor(Date.now() / 1000);
 
-describe('isAccessTokenRevoked (#960 exp-gated introspection)', () => {
+describe('getAccessTokenDenial (#960 exp-gated introspection)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     process.env.OIDC_TOKEN_INTROSPECTION_URL = 'https://kc.test/introspect';
@@ -27,37 +31,109 @@ describe('isAccessTokenRevoked (#960 exp-gated introspection)', () => {
     process.env.OIDC_CLIENT_SECRET = 'secret';
   });
 
-  it('returns false for an EXPIRED token without introspecting (refresh flow owns it)', async () => {
+  it('returns null for an EXPIRED token without introspecting (refresh flow owns it)', async () => {
     const token = tokenWithExp(nowSec() - 60, 'expired');
 
-    const revoked = await isAccessTokenRevoked(token);
+    const denial = await getAccessTokenDenial(token);
 
-    expect(revoked).toBe(false);
+    expect(denial).toBeNull();
     expect(mockedPost).not.toHaveBeenCalled();
   });
 
-  it('returns true when a still-valid token is reported inactive (revoked session)', async () => {
+  it("returns 'revoked' when a still-valid token is reported inactive (revoked session)", async () => {
     mockedPost.mockResolvedValue({ data: { active: false } });
     const token = tokenWithExp(nowSec() + 300, 'revoked');
 
-    const revoked = await isAccessTokenRevoked(token);
+    const denial = await getAccessTokenDenial(token);
 
-    expect(revoked).toBe(true);
+    expect(denial).toBe('revoked');
     expect(mockedPost).toHaveBeenCalledTimes(1);
   });
 
-  it('returns false when a still-valid token is active', async () => {
-    mockedPost.mockResolvedValue({ data: { active: true } });
+  it('returns null when a still-valid token is active and subscribed', async () => {
+    mockedPost.mockResolvedValue({
+      data: { active: true, is_subscribed: true },
+    });
     const token = tokenWithExp(nowSec() + 300, 'active');
 
-    expect(await isAccessTokenRevoked(token)).toBe(false);
+    expect(await getAccessTokenDenial(token)).toBeNull();
   });
 
-  it('fails open (false) when introspection errors', async () => {
+  it("returns 'unsubscribed' when the session is live but is_subscribed is false", async () => {
+    mockedPost.mockResolvedValue({
+      data: { active: true, is_subscribed: false },
+    });
+    const token = tokenWithExp(nowSec() + 300, 'unsubscribed');
+
+    expect(await getAccessTokenDenial(token)).toBe('unsubscribed');
+  });
+
+  it("returns 'unsubscribed' when the is_subscribed claim is missing", async () => {
+    mockedPost.mockResolvedValue({ data: { active: true } });
+    const token = tokenWithExp(nowSec() + 300, 'no-claim');
+
+    expect(await getAccessTokenDenial(token)).toBe('unsubscribed');
+  });
+
+  it('fails open (null) when introspection errors', async () => {
     mockedPost.mockRejectedValue(new Error('keycloak down'));
     const token = tokenWithExp(nowSec() + 300, 'error');
 
-    expect(await isAccessTokenRevoked(token)).toBe(false);
+    expect(await getAccessTokenDenial(token)).toBeNull();
+  });
+});
+
+describe('checkOIDCAccess (thunderbird-accounts#1443)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    process.env.OIDC_TOKEN_INTROSPECTION_URL = 'https://kc.test/introspect';
+    process.env.OIDC_CLIENT_ID = 'client';
+    process.env.OIDC_CLIENT_SECRET = 'secret';
+  });
+
+  it("is 'ok' with the subject for a live, subscribed session", async () => {
+    mockedPost.mockResolvedValue({
+      data: { active: true, is_subscribed: true, sub: 'sub-1' },
+    });
+
+    expect(await checkOIDCAccess(tokenWithExp(nowSec() + 300, 'ok'))).toEqual({
+      status: 'ok',
+      sub: 'sub-1',
+    });
+  });
+
+  it("accepts the string 'true' but no other string as subscribed", async () => {
+    mockedPost.mockResolvedValueOnce({
+      data: { active: true, is_subscribed: 'true', sub: 'sub-1' },
+    });
+    expect(
+      (await checkOIDCAccess(tokenWithExp(nowSec() + 300, 'str-true'))).status
+    ).toBe('ok');
+
+    mockedPost.mockResolvedValueOnce({
+      data: { active: true, is_subscribed: 'yes', sub: 'sub-1' },
+    });
+    expect(
+      (await checkOIDCAccess(tokenWithExp(nowSec() + 300, 'str-yes'))).status
+    ).toBe('unsubscribed');
+  });
+
+  it("is 'inactive' when Keycloak no longer honours the token", async () => {
+    // A deactivated or unsubscribed user's sessions are revoked by Accounts,
+    // so this is what the first check after the cut-off sees.
+    mockedPost.mockResolvedValue({ data: { active: false } });
+
+    expect(
+      await checkOIDCAccess(tokenWithExp(nowSec() + 300, 'inactive'))
+    ).toEqual({ status: 'inactive' });
+  });
+
+  it("is 'unavailable' when introspection cannot be performed", async () => {
+    mockedPost.mockRejectedValue(new Error('keycloak down'));
+
+    expect(await checkOIDCAccess(tokenWithExp(nowSec() + 300, 'down'))).toEqual(
+      { status: 'unavailable' }
+    );
   });
 });
 
