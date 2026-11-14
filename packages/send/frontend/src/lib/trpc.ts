@@ -80,6 +80,16 @@ export async function fetchWithLogoutCheck(
       console.error('Forced-logout handling failed:', error);
     }
   }
+
+  // The Keycloak session is live but the account has no active subscription:
+  // let the auth store send the user to Accounts.
+  if (res.headers?.get?.('x-subscription-required')) {
+    try {
+      (await getAuthStore()).handleSubscriptionRequired();
+    } catch (error) {
+      console.error('Subscription-required handling failed:', error);
+    }
+  }
   return res;
 }
 

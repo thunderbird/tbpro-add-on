@@ -284,6 +284,19 @@ export class ApiConnection {
       }
     }
 
+    // The Keycloak session is live but the account has no active subscription.
+    // Hand over to the auth store, which sends the user to Accounts; the
+    // request itself still fails through the normal path below.
+    if (resp.headers?.get?.('x-subscription-required')) {
+      try {
+        const { useAuthStore } =
+          await import('@send-frontend/stores/auth-store');
+        useAuthStore().handleSubscriptionRequired();
+      } catch (error) {
+        console.error('Subscription-required handling failed:', error);
+      }
+    }
+
     // Rate limiting (429): the backend is asking us to slow down, not failing.
     // Wait the server-suggested amount (Retry-After) and retry once, rather than
     // hammering it or surfacing a hard error. This pairs with the backend limits

@@ -2,14 +2,17 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { fetchWithLogoutCheck } from '@send-frontend/lib/trpc';
 
-const { mockGetAccessToken, mockRecover } = vi.hoisted(() => ({
-  mockGetAccessToken: vi.fn(),
-  mockRecover: vi.fn(async () => false),
-}));
+const { mockGetAccessToken, mockRecover, mockSubscriptionRequired } =
+  vi.hoisted(() => ({
+    mockGetAccessToken: vi.fn(),
+    mockRecover: vi.fn(async () => false),
+    mockSubscriptionRequired: vi.fn(),
+  }));
 vi.mock('@send-frontend/stores/auth-store', () => ({
   useAuthStore: () => ({
     getAccessToken: mockGetAccessToken,
     recoverOrForceLogout: mockRecover,
+    handleSubscriptionRequired: mockSubscriptionRequired,
   }),
 }));
 
@@ -106,5 +109,30 @@ describe('fetchWithLogoutCheck (#960)', () => {
     expect((inits[1].headers as Headers).get('Authorization')).toBe(
       'Bearer fresh'
     );
+  });
+});
+
+describe('subscription gate (thunderbird-accounts#1443)', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.clearAllMocks();
+  });
+
+  it('hands over to the auth store when the backend flags x-subscription-required', async () => {
+    mockGetAccessToken.mockResolvedValue('tok123');
+    const original = {
+      headers: {
+        get: (k: string) => (k === 'x-subscription-required' ? '1' : null),
+      },
+    } as unknown as Response;
+    const fetchFn = vi.fn(() => Promise.resolve(original));
+    vi.stubGlobal('fetch', fetchFn);
+
+    const res = await fetchWithLogoutCheck('https://x/trpc', {});
+
+    expect(mockSubscriptionRequired).toHaveBeenCalledTimes(1);
+    expect(mockRecover).not.toHaveBeenCalled(); // the session itself is fine
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+    expect(res).toBe(original);
   });
 });

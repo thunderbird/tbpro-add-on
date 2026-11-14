@@ -494,6 +494,20 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   /**
+   * The backend refused a request because the account has no active
+   * subscription (x-subscription-required). The Keycloak session itself is
+   * fine, so local auth is left alone; the app UI is asked to send the user to
+   * Accounts, where they can subscribe. Dispatched as a window event for the
+   * same reason as the forced logout above: this store is also bundled into
+   * the background script, which cannot import the router.
+   */
+  function handleSubscriptionRequired() {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('tbpro:subscription-required'));
+    }
+  }
+
+  /**
    * Logout from OIDC and clear local state
    */
   async function logoutFromOIDC() {
@@ -765,6 +779,7 @@ export const useAuthStore = defineStore('auth', () => {
     getAccessToken,
     logoutFromOIDC,
     handleForcedLogout,
+    handleSubscriptionRequired,
     recoverOrForceLogout,
     refreshToken,
     loginToKeyCloak, // Alias for loginToOIDC
