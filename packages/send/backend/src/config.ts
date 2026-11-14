@@ -29,7 +29,6 @@ export const IS_ENV_TEST = process.env.NODE_ENV === 'test';
 
 // Time constants
 const ONE_MINUTE = 60 * 1000;
-const ONE_HOUR = ONE_MINUTE * 60;
 const ONE_DAY = 1;
 const ONE_WEEK = ONE_DAY * 7;
 
@@ -41,7 +40,11 @@ const ONE_TB_IN_BYTES = 1 * 1_000 * 1_000 * 1_000 * 1_000; // 1 TB (roughly)
 export const TOTAL_STORAGE_LIMIT = ONE_TB_IN_BYTES;
 
 // JWT expiry
-export const JWT_EXPIRY_IN_MILLISECONDS = ONE_HOUR;
+// The cookie access token is matched to Keycloak's 5-minute access token. It is
+// only renewed by /auth/refresh, which re-checks the Keycloak session and
+// subscription, so a deactivated or unsubscribed user loses the cookie session
+// within this window (thunderbird-accounts#1443).
+export const JWT_EXPIRY_IN_MILLISECONDS = 5 * ONE_MINUTE;
 export const JWT_REFRESH_TOKEN_EXPIRY_IN_DAYS = ONE_WEEK;
 // jsonwebtoken expresses `exp`/`iat`, `expiresIn` and `maxAge` in seconds.
 export const JWT_EXPIRY_IN_SECONDS = JWT_EXPIRY_IN_MILLISECONDS / 1000;
