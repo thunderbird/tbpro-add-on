@@ -15,6 +15,7 @@ vi.mock('@send-backend/models', () => ({
 
 vi.mock('@send-backend/models/users', () => ({
   getUserByEmail: mockedGetUserByEmail,
+  getOIDCSubjectByUserId: vi.fn(),
 }));
 
 /* 

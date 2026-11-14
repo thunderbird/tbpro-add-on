@@ -47,6 +47,18 @@ export async function getUserById(id: string) {
 }
 
 /**
+ * The OIDC subject linked to a user id, for /auth/refresh to tie the cookie
+ * session to its Keycloak account. Resolves to `null` when the user does not
+ * exist, and to `{ oidcSubject: null }` for a password-login account.
+ */
+export async function getOIDCSubjectByUserId(id: string) {
+  return await prisma.user.findUnique({
+    where: { id },
+    select: { oidcSubject: true },
+  });
+}
+
+/**
  * The confirmed replacement key material required to safely reset access.
  *
  * Issue #1116: the old reset nulled `publicKey`/`backupKeypair`/`backupKeystring`
