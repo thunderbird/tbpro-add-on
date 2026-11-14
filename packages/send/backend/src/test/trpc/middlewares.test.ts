@@ -162,6 +162,49 @@ describe('Middleware tests', () => {
       );
       expect(mockNext).not.toHaveBeenCalled();
     });
+
+    it('fills ctx.user from the OIDC account when the session cookie has expired', async () => {
+      const ctx = bearerCtx({ user: null });
+      vi.mocked(oidc.validateOIDCToken).mockResolvedValue({
+        isValid: true,
+        isSubscribed: true,
+        userInfo: { sub: 'oidc-sub' },
+      });
+      vi.mocked(getUserByOIDCSubject).mockResolvedValue({
+        id: 'user-1',
+        email: 'oidc@test.com',
+        uniqueHash: 'hash',
+        tier: 'PRO',
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      } as any);
+
+      //@ts-ignore
+      await isAuthed({ ctx, next: mockNext });
+
+      expect(mockNext).toHaveBeenCalled();
+      expect(ctx.user).toMatchObject({
+        id: 'user-1',
+        email: 'oidc@test.com',
+        tier: 'PRO',
+        hasLimitedStorage: false,
+      });
+    });
+
+    it('leaves a cookie-derived ctx.user untouched', async () => {
+      const user = { id: 'cookie-user', email: 'c@test.com', uniqueHash: 'h' };
+      const ctx = bearerCtx({ user });
+      vi.mocked(oidc.validateOIDCToken).mockResolvedValue({
+        isValid: true,
+        isSubscribed: true,
+        userInfo: { sub: 'oidc-sub' },
+      });
+
+      //@ts-ignore
+      await isAuthed({ ctx, next: mockNext });
+
+      expect(ctx.user).toBe(user);
+      expect(getUserByOIDCSubject).not.toHaveBeenCalled();
+    });
   });
 
   describe('getGroupMemberPermission middleware', () => {

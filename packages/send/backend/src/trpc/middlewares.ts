@@ -6,6 +6,7 @@ import {
   validateOIDCToken,
 } from '@send-backend/auth/oidc';
 import {
+  DAYS_TO_EXPIRY,
   EnvironmentName,
   SUBSCRIPTION_REQUIRED_ERROR,
   X_LOGOUT_HEADER,
@@ -33,6 +34,33 @@ function subscriptionRequired(ctx: Context): TRPCError {
     code: 'FORBIDDEN',
     message: SUBSCRIPTION_REQUIRED_ERROR,
   });
+}
+
+/**
+ * `ctx.user` is read from the session cookie, which now lives only five
+ * minutes. A request can therefore arrive with a good bearer token and an
+ * expired cookie; procedures that read `ctx.user` would then fail on a null
+ * user. Fill it from the account the token names.
+ */
+async function populateUserFromOIDC(ctx: Context, sub: string) {
+  if (ctx.user) {
+    return;
+  }
+  try {
+    const user = await getUserByOIDCSubject(sub);
+    if (user) {
+      ctx.user = {
+        id: String(user.id),
+        email: user.email,
+        uniqueHash: user.uniqueHash,
+        tier: user.tier,
+        daysToExpiry: DAYS_TO_EXPIRY,
+        hasLimitedStorage: user.tier === 'EPHEMERAL',
+      };
+    }
+  } catch (error) {
+    console.warn('Could not load OIDC user for context:', error);
+  }
 }
 
 /**
@@ -76,6 +104,7 @@ export async function isOIDCAuthed(opts: { ctx: Context; next: NextFunction }) {
       }
       // Add OIDC user info to context
       ctx.oidcUser = validation.userInfo;
+      await populateUserFromOIDC(ctx, validation.userInfo.sub);
       return opts.next();
     }
   }
