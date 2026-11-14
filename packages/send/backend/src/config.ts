@@ -57,6 +57,13 @@ export const MAX_ACCESS_LINK_RETRIES = 5;
 // pulling in the heavier models/prisma graph.
 export const X_LOGOUT_HEADER = 'x-logout';
 
+// Sent with a 403 when the caller's Keycloak session is live but the account
+// has no active subscription (thunderbird-accounts#1443). The header lets the
+// client tell this apart from an ordinary 403 and send the user to Accounts;
+// the same value is the `error` field of the JSON body.
+export const X_SUBSCRIPTION_REQUIRED_HEADER = 'x-subscription-required';
+export const SUBSCRIPTION_REQUIRED_ERROR = 'subscription_required';
+
 export function getEnvironmentName(): EnvironmentName {
   if (BASE_URL.includes('send-backend.tb.pro')) {
     return 'prod';
