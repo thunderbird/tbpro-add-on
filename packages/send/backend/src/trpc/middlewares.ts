@@ -2,12 +2,14 @@ import { PrismaClient } from '@prisma/client';
 import { validateJWT } from '@send-backend/auth/jwt';
 import {
   extractBearerToken,
-  isAccessTokenRevoked,
+  getAccessTokenDenial,
   validateOIDCToken,
 } from '@send-backend/auth/oidc';
 import {
   EnvironmentName,
+  SUBSCRIPTION_REQUIRED_ERROR,
   X_LOGOUT_HEADER,
+  X_SUBSCRIPTION_REQUIRED_HEADER,
   getEnvironmentName,
 } from '@send-backend/config';
 import { fromPrismaV2 } from '@send-backend/models/prisma-helper';
@@ -24,6 +26,15 @@ type ContextPlugin = {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type NextFunction = (p: ContextPlugin | void) => Promise<any>;
 
+// Mirrors `rejectSubscriptionRequired` from backend/src/middleware.ts.
+function subscriptionRequired(ctx: Context): TRPCError {
+  ctx?.res?.setHeader?.(X_SUBSCRIPTION_REQUIRED_HEADER, '1');
+  return new TRPCError({
+    code: 'FORBIDDEN',
+    message: SUBSCRIPTION_REQUIRED_ERROR,
+  });
+}
+
 /**
  * This middleware checks for OIDC authentication using Bearer tokens
  * It validates tokens via introspection and adds user info to context
@@ -39,21 +50,33 @@ export async function isOIDCAuthed(opts: { ctx: Context; next: NextFunction }) {
     // A revoked (but not merely expired) session must lose access immediately —
     // don't fall back to a still-unexpired JWT cookie. Signal the client to log
     // out (#960).
-    if (await isAccessTokenRevoked(token)) {
+    const denial = await getAccessTokenDenial(token);
+    if (denial === 'revoked') {
       ctx?.res?.setHeader?.(X_LOGOUT_HEADER, '1');
       throw new TRPCError({ code: 'FORBIDDEN' });
     }
+    // A live session without an active subscription is refused as well
+    // (thunderbird-accounts#1443).
+    if (denial === 'unsubscribed') {
+      throw subscriptionRequired(ctx);
+    }
 
+    let validation: Awaited<ReturnType<typeof validateOIDCToken>> | null = null;
     try {
-      const validation = await validateOIDCToken(token);
-
-      if (validation.isValid) {
-        // Add OIDC user info to context
-        ctx.oidcUser = validation.userInfo;
-        return opts.next();
-      }
+      validation = await validateOIDCToken(token);
     } catch (error) {
       console.error('OIDC validation failed:', error);
+    }
+
+    if (validation?.isValid) {
+      // Normally caught above; this covers the case where that introspection
+      // was inconclusive and this one succeeded.
+      if (!validation.isSubscribed) {
+        throw subscriptionRequired(ctx);
+      }
+      // Add OIDC user info to context
+      ctx.oidcUser = validation.userInfo;
+      return opts.next();
     }
   }
 

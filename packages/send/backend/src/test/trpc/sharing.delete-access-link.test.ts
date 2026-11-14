@@ -12,7 +12,7 @@ vi.mock('@send-backend/auth/jwt', () => ({
 
 vi.mock('@send-backend/auth/oidc', () => ({
   extractBearerToken: vi.fn(),
-  isAccessTokenRevoked: vi.fn(),
+  getAccessTokenDenial: vi.fn(),
   validateOIDCToken: vi.fn(),
 }));
 
@@ -47,7 +47,7 @@ describe('deleteAccessLink', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(oidc.extractBearerToken).mockReturnValue(null);
-    vi.mocked(oidc.isAccessTokenRevoked).mockResolvedValue(false);
+    vi.mocked(oidc.getAccessTokenDenial).mockResolvedValue(null);
     vi.mocked(jwt.validateJWT).mockReturnValue('valid');
   });
 
@@ -80,6 +80,7 @@ describe('deleteAccessLink', () => {
     vi.mocked(oidc.extractBearerToken).mockReturnValue('oidc.token');
     vi.mocked(oidc.validateOIDCToken).mockResolvedValue({
       isValid: true,
+      isSubscribed: true,
       userInfo: { sub: 'oidc-sub' },
     } as Awaited<ReturnType<typeof oidc.validateOIDCToken>>);
     vi.mocked(getUserByOIDCSubject).mockResolvedValue({
@@ -98,6 +99,7 @@ describe('deleteAccessLink', () => {
     vi.mocked(oidc.extractBearerToken).mockReturnValue('oidc.token');
     vi.mocked(oidc.validateOIDCToken).mockResolvedValue({
       isValid: true,
+      isSubscribed: true,
       userInfo: { sub: 'attacker-sub' },
     } as Awaited<ReturnType<typeof oidc.validateOIDCToken>>);
     vi.mocked(getUserByOIDCSubject).mockResolvedValue(null);

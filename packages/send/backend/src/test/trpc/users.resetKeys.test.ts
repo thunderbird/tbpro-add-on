@@ -25,7 +25,7 @@ vi.mock('@send-backend/auth/jwt', () => ({
 
 vi.mock('@send-backend/auth/oidc', () => ({
   extractBearerToken: vi.fn(),
-  isAccessTokenRevoked: vi.fn(),
+  getAccessTokenDenial: vi.fn(),
   validateOIDCToken: vi.fn(),
 }));
 
@@ -78,7 +78,7 @@ describe('resetKeys router — cleanup failure after a committed swap (#1116)', 
     vi.clearAllMocks();
     vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.mocked(oidc.extractBearerToken).mockReturnValue(null);
-    vi.mocked(oidc.isAccessTokenRevoked).mockResolvedValue(false);
+    vi.mocked(oidc.getAccessTokenDenial).mockResolvedValue(null);
     vi.mocked(jwt.validateJWT).mockReturnValue('valid');
     vi.mocked(resetKeys).mockResolvedValue({ id: 'user-1116' } as never);
     vi.mocked(getContainersOwnedByUser).mockResolvedValue([

@@ -16,7 +16,7 @@ vi.mock('@send-backend/auth/jwt', () => ({
 
 vi.mock('@send-backend/auth/oidc', () => ({
   extractBearerToken: vi.fn(),
-  isAccessTokenRevoked: vi.fn(),
+  getAccessTokenDenial: vi.fn(),
   validateOIDCToken: vi.fn(),
 }));
 
@@ -55,7 +55,7 @@ describe('Middleware tests', () => {
       // Default: no bearer token / not revoked, so these JWT-path tests behave
       // as before. The revocation test below overrides them.
       vi.mocked(oidc.extractBearerToken).mockReturnValue(null);
-      vi.mocked(oidc.isAccessTokenRevoked).mockResolvedValue(false);
+      vi.mocked(oidc.getAccessTokenDenial).mockResolvedValue(null);
     });
 
     it('should call next() when JWT is valid', async () => {
@@ -102,13 +102,65 @@ describe('Middleware tests', () => {
         res: { setHeader },
       };
       vi.mocked(oidc.extractBearerToken).mockReturnValue('revoked.token');
-      vi.mocked(oidc.isAccessTokenRevoked).mockResolvedValue(true);
+      vi.mocked(oidc.getAccessTokenDenial).mockResolvedValue('revoked');
 
       await expect(
         //@ts-ignore
         isAuthed({ ctx, next: mockNext })
       ).rejects.toThrow(new TRPCError({ code: 'FORBIDDEN' }));
       expect(setHeader).toHaveBeenCalledWith('x-logout', '1');
+    });
+  });
+
+  describe('isAuthed subscription gate (thunderbird-accounts#1443)', () => {
+    const bearerCtx = (overrides: object = {}) => ({
+      ...mockCtx,
+      authorization: 'Bearer some.token',
+      res: { setHeader: vi.fn() },
+      ...overrides,
+    });
+
+    beforeEach(() => {
+      vi.clearAllMocks();
+      vi.mocked(oidc.extractBearerToken).mockReturnValue('some.token');
+      vi.mocked(oidc.getAccessTokenDenial).mockResolvedValue(null);
+      // A valid cookie must not rescue an unsubscribed bearer token.
+      vi.mocked(jwt.validateJWT).mockReturnValue('valid');
+    });
+
+    it('throws FORBIDDEN and sets x-subscription-required when unsubscribed', async () => {
+      const ctx = bearerCtx();
+      vi.mocked(oidc.getAccessTokenDenial).mockResolvedValue('unsubscribed');
+
+      await expect(
+        //@ts-ignore
+        isAuthed({ ctx, next: mockNext })
+      ).rejects.toThrow(
+        new TRPCError({ code: 'FORBIDDEN', message: 'subscription_required' })
+      );
+      expect(ctx.res.setHeader).toHaveBeenCalledWith(
+        'x-subscription-required',
+        '1'
+      );
+      expect(ctx.res.setHeader).not.toHaveBeenCalledWith('x-logout', '1');
+      expect(mockNext).not.toHaveBeenCalled();
+    });
+
+    it('throws FORBIDDEN when validation sees an unsubscribed token the gate could not judge', async () => {
+      const ctx = bearerCtx();
+      vi.mocked(oidc.validateOIDCToken).mockResolvedValue({
+        isValid: true,
+        isSubscribed: false,
+        userInfo: { sub: 'oidc-sub' },
+      });
+
+      await expect(
+        //@ts-ignore
+        isAuthed({ ctx, next: mockNext })
+      ).rejects.toThrow(
+        new TRPCError({ code: 'FORBIDDEN', message: 'subscription_required' })
+      );
+      expect(mockNext).not.toHaveBeenCalled();
     });
   });
 
@@ -125,7 +177,7 @@ describe('Middleware tests', () => {
     beforeEach(() => {
       vi.clearAllMocks();
       vi.mocked(oidc.extractBearerToken).mockReturnValue(null);
-      vi.mocked(oidc.isAccessTokenRevoked).mockResolvedValue(false);
+      vi.mocked(oidc.getAccessTokenDenial).mockResolvedValue(null);
       vi.mocked(jwt.validateJWT).mockReturnValue('valid');
     });
 
@@ -184,6 +236,7 @@ describe('Middleware tests', () => {
       vi.mocked(oidc.extractBearerToken).mockReturnValue('oidc.token');
       vi.mocked(oidc.validateOIDCToken).mockResolvedValue({
         isValid: true,
+        isSubscribed: true,
         userInfo: { sub: 'oidc-sub' },
       } as Awaited<ReturnType<typeof oidc.validateOIDCToken>>);
       vi.mocked(getUserByOIDCSubject).mockResolvedValue({
