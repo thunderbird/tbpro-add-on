@@ -1,14 +1,16 @@
 # Add-on Integration Tests (Tier 1: Fake-Host Harness)
 
-This directory implements **Tier 1** of
-`packages/send/e2e/ADDON-INTEGRATION-TEST-ENV-PLAN-2026-07-22.md`: a fast,
+This directory is **Tier 1** of the add-on's integration testing: a fast,
 deterministic, CI-friendly harness that loads the **real** production
 modules (`background.ts`, `menu.ts`, `token-bridge.js`, `init.ts`,
 `UserMenu.vue`, `usePopupFileList.ts`) against a fake multi-context Thunderbird
-host, and drives the exact race windows described in
-`packages/send/e2e/ADDON-BUG-REPORTS-2026-07-22.md` deterministically. It has
-since grown a set of happy-path and startup specs that use the same harness
-to pin down the behaviour that *should* keep working.
+host, and deterministically drives the exact race windows described in the
+add-on's cross-context sync bug issues. It also has happy-path and startup
+specs that use the same harness to pin down the behaviour that *should* keep
+working.
+
+Test-coverage work is tracked in #1034. Tier 2 (a pass against real
+Thunderbird Daily) is #1084 and Tier 3 (a full source build) is #1085.
 
 ## Running
 
@@ -47,13 +49,14 @@ meaningful.
 context's registered `onMessage` listeners, exactly like real WebExtension
 messaging. `browser.windows.create()` returns a deliberately controllable,
 unresolved Promise (see `resolveNextWindowCreate()`) so tests can force exact
-check-then-act interleavings (e.g. B3) that are effectively impossible to
-reproduce reliably against a real window manager.
+check-then-act interleavings (e.g. two upload popups opening at once, #1028)
+that are effectively impossible to reproduce reliably against a real window
+manager.
 
 ## What this harness deliberately does NOT do
 
-Per the integration-environment plan's key finding: the hamburger/TBPro menu
-(`menu.ts` + `public/api/TBProMenu/implementation.js`) is built with
+The hamburger/TBPro menu (`menu.ts` +
+`public/api/TBProMenu/implementation.js`) is built with
 `ChromeUtils.importESModule` + `ExtensionCommon.ExtensionAPI` — privileged
 Thunderbird-internal APIs that only exist inside a real running Thunderbird
 process. This harness stubs `browser.TBProMenu`, `browser.CloudFileAccounts`,
@@ -62,24 +65,32 @@ process. This harness stubs `browser.TBProMenu`, `browser.CloudFileAccounts`,
 assert that the right calls happened with the right arguments at the right
 time, which is what the confirmed sync-race findings actually depend on.
 
-Anything requiring real platform timing/window-manager behavior (B3's
-magnitude-of-likelihood question, B5's background-page-recycle trigger
-condition, C1's window auto-close-on-disable behavior) is explicitly a
-**Tier 2/3** concern — see the environment plan doc — and is called out with
-a "Needs live test" comment in the relevant spec here.
+Anything requiring real platform timing/window-manager behavior (how likely
+two popups really are to race in #1028, whether Thunderbird actually recycles
+the background page mid-upload in #1017, whether disabling the add-on closes
+its windows in #1018) is explicitly a **Tier 2/3** concern — see #1084 and
+#1085 — and is called out with a "Needs live test" comment in the relevant
+spec here.
 
-## Regression-test contract
+The harness also doesn't yet mock `oidc-client-ts`/`UserManager` or wire a
+real `Keychain` into multiple contexts, so races inside token refresh and
+passphrase restore aren't covered here. Remaining coverage work is tracked in
+#1034.
 
-Every spec in this directory is named after and directly traces to a finding
-ID in `ADDON-BUG-REPORTS-2026-07-22.md` (e.g. `b1-*.test.ts` → finding B1).
-Each spec:
+## Bug-reproduction specs
 
-1. Imports the **real** production module(s) under test (not
+Some specs reproduce a specific bug. Each one:
+
+1. Links the GitHub issue it reproduces in its doc comment.
+2. Imports the **real** production module(s) under test (not
    reimplementations).
-2. Drives the exact interleaving/race described in the finding.
-3. Asserts either the **current (buggy) behavior**, with a `CONFIRMED BUG:`
-   prefix in the test name, or — once the finding has been addressed — the
+3. Drives the exact interleaving/race described in the issue.
+4. Asserts either the **current (buggy) behavior**, with a `CONFIRMED BUG:`
+   prefix in the test name, or — once the bug has been fixed — the
    **fixed behavior**, with a `FIXED:` prefix.
+
+To see which reproduced bugs are still open, search this directory for
+`CONFIRMED BUG:`.
 
 **A `CONFIRMED BUG:` spec is expected to FAIL once the underlying bug is
 fixed.** That is the point — a failing spec here is the CI signal that a fix
@@ -141,7 +152,3 @@ harness to lock in behaviour that must keep working:
 - **D2** (bridged-passphrase one-shot consume race) — needs the real
   `Keychain`/`bridgePassphrase.ts` wired into two contexts sharing storage;
   doable with this harness's shared-storage primitive, just not yet written.
-
-Extend this harness's mocks (particularly around `oidc-client-ts` and
-`Keychain`) to close the remaining three before considering Tier 1 complete
-per the original environment plan's effort estimate.
