@@ -55,6 +55,7 @@ COPY packages/send/frontend/postcss.config.js ./packages/send/frontend/
 COPY packages/send/frontend/tailwind.config.cjs ./packages/send/frontend/
 COPY packages/send/frontend/tsconfig.json ./packages/send/frontend/
 COPY packages/send/frontend/tsconfig.client.base.json ./packages/send/frontend/
+COPY packages/send/frontend/scripts/gen-pseudo-locale.mjs ./packages/send/frontend/scripts/
 COPY packages/send/frontend/src ./packages/send/frontend/src
 COPY packages/send/frontend/public ./packages/send/frontend/public
 
