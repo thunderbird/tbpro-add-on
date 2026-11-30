@@ -532,6 +532,8 @@ send-share-error-reported = Für diesen Ordner kann kein Zugriffslink erstellt w
 send-upload-error-no-files = Keine Dateien zum Hochladen. Bitte hängen Sie Ihre Dateien erneut an.
 send-upload-hashing = Prüfsumme wird berechnet
 send-upload-hashing-percent = Prüfsumme wird berechnet ({ $percent } %)
+send-upload-progress-encrypting = Datei wird verschlüsselt
+send-upload-progress-uploading = Datei wird hochgeladen
 send-upload-error-retries =
     { $count ->
         [one] Hochladen von { $fileName } nach { $count } Versuch fehlgeschlagen

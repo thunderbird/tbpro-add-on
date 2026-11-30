@@ -965,6 +965,10 @@ send-upload-error-no-files = No files to upload. Please attach your files again.
 send-upload-hashing = Hashing file
 # Same, with progress. { $percent } is a number from 0 to 100.
 send-upload-hashing-percent = Hashing file ({ $percent }%)
+# Upload progress title while the file is encrypted.
+send-upload-progress-encrypting = Encrypting file
+# Upload progress title while the encrypted file is sent to the server.
+send-upload-progress-uploading = Uploading file
 # Upload error after all retries. { $fileName } is the file, { $count } the number of attempts.
 send-upload-error-retries =
     { $count ->
