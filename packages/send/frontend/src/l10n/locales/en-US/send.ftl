@@ -940,7 +940,7 @@ send-modal-close = Close
 # Screen-reader name of the logo in the header.
 # "Send" is the product name; do not translate it.
 send-logo-label = Send
-# Text alternative of the logo on the sign-in page.
+# Text alternative of the logo above the sign-in form and on the stand-alone settings page.
 send-banner-image = { -thunderbird-brand } send icon
 # Browser tab title of the web app.
 # "Send" is the product name; do not translate it.
