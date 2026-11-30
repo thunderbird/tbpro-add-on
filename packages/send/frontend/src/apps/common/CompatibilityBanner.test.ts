@@ -1,7 +1,15 @@
 import { resetL10n, setLocale } from '@send-frontend/l10n';
 import { getByTestId } from '@send-frontend/lib/testUtils';
 import { mount } from '@vue/test-utils';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from 'vitest';
 import { nextTick, ref } from 'vue';
 import CompatibilityBanner from './CompatibilityBanner.vue';
 
@@ -146,6 +154,7 @@ describe('CompatibilityBanner', () => {
 
   it('renders the banners in German', async () => {
     resetL10n();
+    onTestFinished(resetL10n);
     config.isProd = false;
     query.data = gate('banner', null);
     const wrapper = mount(CompatibilityBanner);
@@ -160,6 +169,5 @@ describe('CompatibilityBanner', () => {
     expect(wrapper.find(getByTestId('prompt-update-message')).text()).toBe(
       'Eine neue Version von Send ist verfügbar. Laden Sie die Seite neu, um sie zu erhalten.'
     );
-    resetL10n();
   });
 });

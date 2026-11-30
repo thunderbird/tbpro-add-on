@@ -1,7 +1,15 @@
 import { resetL10n, setLocale } from '@send-frontend/l10n';
 import { getByTestId } from '@send-frontend/lib/testUtils';
 import { mount } from '@vue/test-utils';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from 'vitest';
 import { nextTick, ref } from 'vue';
 import CompatibilityBoundary from './CompatibilityBoundary.vue';
 
@@ -369,6 +377,7 @@ describe('CompatibilityBoundary', () => {
 
   it('renders the update screen in German', async () => {
     resetL10n();
+    onTestFinished(resetL10n);
     config.isThunderbirdHost = true;
     query.data = gate('block');
     const wrapper = mountBoundary();
@@ -383,6 +392,5 @@ describe('CompatibilityBoundary', () => {
     expect(wrapper.find(getByTestId('client-gate-how-to-update')).text()).toBe(
       'So aktualisieren Sie'
     );
-    resetL10n();
   });
 });
