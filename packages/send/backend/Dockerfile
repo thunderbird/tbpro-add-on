@@ -28,7 +28,7 @@ ONBUILD RUN echo "Don't add pnpm-lock.yaml"
 FROM build_lockfile_${BUILD_ENV} AS build_app
 # Create workspace config to allow build scripts (pnpm 9+ security requirement).
 # Without this, pnpm blocks postinstall scripts for prisma, sentry, etc.
-RUN npm install -g pnpm@10 && \
+RUN npm install -g --ignore-scripts pnpm@10.34.9 && \
     printf 'packages:\n  - "."\nonlyBuiltDependencies:\n  - "@prisma/client"\n  - "@prisma/engines"\n  - "@scarf/scarf"\n  - "@sentry/cli"\n  - "@sentry/profiling-node"\n  - prisma\n' > pnpm-workspace.yaml
 # prisma must be present before install: prisma's postinstall runs `prisma generate`
 ADD prisma ./prisma

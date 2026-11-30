@@ -16,7 +16,7 @@
 # "empty string means unset" rule in src/config.ts: a runtime-empty APP_* value
 # would silently fall back to whatever was baked.
 
-# Pinned to the same Node the other Dockerfiles in this repo use.
+# Pinned to the same Node as packages/send/backend/Dockerfile.
 FROM node:22.23.5 AS build
 
 WORKDIR /app
