@@ -2,10 +2,9 @@
 // stretched, bracketed) and looks for English that never went through Fluent,
 // plus horizontal overflow from the longer strings.
 //
-// Only the words in MIGRATED fail the test; the rest of the denylist is
-// logged as an `untranslated` annotation. Move
-// words into MIGRATED as #1088 migrates them, until the whole list is enforced.
-// "Send" stays logged only: brand terms are never pseudo-localized.
+// Every word in the denylist fails the test except the brand terms in
+// BRAND_TERMS, which are never pseudo-localized and are only logged as an
+// `untranslated` annotation. #1088 batch 4 migrated the last of them.
 //
 // Lives in tests/dev because ?locale= is honoured only by dev-server builds,
 // which is what the e2e stack runs. Registers its own account so it shares no
@@ -48,30 +47,8 @@ const ENGLISH_DENYLIST = [
   "Legal",
   "Page not found",
 ];
-const MIGRATED = [
-  "Log out",
-  "Sign out",
-  "Upload",
-  "Folder",
-  "Create",
-  "Link",
-  "Password",
-  "Download",
-  "Continue",
-  "Copy",
-  "Files",
-  "Settings",
-  "Delete",
-  "Save",
-  "Login",
-  "Register",
-  "Email",
-  "Sign In",
-  "Need help",
-  "Privacy Policy",
-  "Legal",
-  "Page not found",
-];
+// Brand terms are never pseudo-localized; everything else is enforced.
+const BRAND_TERMS = ["Send"];
 
 async function expectLocalized(page: Page, label: string) {
   const text = await page.locator("body").innerText();
@@ -83,7 +60,7 @@ async function expectLocalized(page: Page, label: string) {
     });
   }
   expect(
-    english.filter((word) => MIGRATED.includes(word)),
+    english.filter((word) => !BRAND_TERMS.includes(word)),
     `${label}: migrated strings rendered in English`,
   ).toEqual([]);
 
