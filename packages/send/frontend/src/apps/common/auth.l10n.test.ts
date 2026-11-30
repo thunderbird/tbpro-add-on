@@ -79,7 +79,9 @@ describe('sign-in strings', () => {
 
   it('PostLoginPage error state', async () => {
     query.error = 'boom';
-    const wrapper = mount(PostLoginPage, { global: { stubs: { AuthLoader: true } } });
+    const wrapper = mount(PostLoginPage, {
+      global: { stubs: { AuthLoader: true } },
+    });
     await flushPromises();
     expect(wrapper.find('h2').text()).toBe('Authentication Error');
     await toGerman();
