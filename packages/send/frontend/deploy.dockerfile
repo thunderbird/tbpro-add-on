@@ -17,7 +17,7 @@
 # would silently fall back to whatever was baked.
 
 # Pinned to the same Node the other Dockerfiles in this repo use.
-FROM node:22.14.0 AS build
+FROM node:22.23.5 AS build
 
 WORKDIR /app
 RUN npm install -g pnpm@10
@@ -81,14 +81,14 @@ RUN find dist-web -name '*.map' -delete \
        -exec sed -i 's|/\*# sourceMappingURL=[^*]*\*/||' {} +
 
 
-# Pinned like the build stage's node:22.14.0, and for a sharper reason here:
+# Pinned like the build stage's node:22.23.5, and for a sharper reason here:
 # `stable` jumps whole minor versions when upstream promotes one, this image
 # seds nginx.conf and relies on the base image's conf.d/docker-entrypoint.d
 # layout (which has already moved once -- see the pid-path note below), and the
 # two arches are built by independent jobs that each resolve the tag themselves,
 # so a floating tag can stitch a manifest list with two different nginx
 # versions. Bump deliberately; the sed assertions below catch layout drift.
-FROM nginx:1.28.3 AS runtime
+FROM nginx:1.30.8 AS runtime
 
 # jq: used by the runtime-config entrypoint to emit a JSON-escaped config.js.
 # curl: used by the HEALTHCHECK below.
