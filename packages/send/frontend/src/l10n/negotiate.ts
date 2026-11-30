@@ -30,11 +30,15 @@ export function negotiate(
   available: readonly string[] = AVAILABLE_LOCALES
 ): string[] {
   // The pseudo-locale only ever matches when asked for by name; otherwise an
-  // `en` request would pull it into the fallback chain.
-  const offered = requested.includes(PSEUDO_LOCALE)
+  // `en` request would pull it into the fallback chain. Language tags are
+  // case-insensitive, so `en-xa` typed into the URL counts.
+  const isPseudo = (tag: string) =>
+    tag.toLowerCase() === PSEUDO_LOCALE.toLowerCase();
+  const offered = requested.some(isPseudo)
     ? available
     : available.filter((code) => code !== PSEUDO_LOCALE);
-  const chain = negotiateLanguages(requested.map(normalize), [...offered], {
+  const asked = requested.map((tag) => (isPseudo(tag) ? PSEUDO_LOCALE : tag));
+  const chain = negotiateLanguages(asked.map(normalize), [...offered], {
     defaultLocale: DEFAULT_LOCALE,
   });
   return chain.includes(DEFAULT_LOCALE) ? chain : [...chain, DEFAULT_LOCALE];
@@ -62,15 +66,21 @@ export function requestedLocales(source: 'thunderbird' | 'browser'): string[] {
 
 /**
  * `?locale=en-XA` on the page URL, honoured in dev and test builds only. Kept
- * for the tab's session so redirects and reloads that drop the query keep it.
+ * for the tab's session so redirects and reloads that drop the query keep it;
+ * an empty `?locale=` clears it again.
  */
 function queryOverride(): string | null {
   if (!PSEUDO_ENABLED || typeof location === 'undefined') return null;
   const key = 'l10n-locale-override';
-  const fromQuery = new URLSearchParams(location.search).get('locale');
+  const params = new URLSearchParams(location.search);
+  const fromQuery = params.get('locale');
   try {
-    if (fromQuery) sessionStorage.setItem(key, fromQuery);
-    return fromQuery ?? sessionStorage.getItem(key);
+    if (fromQuery) {
+      sessionStorage.setItem(key, fromQuery);
+    } else if (params.has('locale')) {
+      sessionStorage.removeItem(key);
+    }
+    return fromQuery || sessionStorage.getItem(key);
   } catch {
     return fromQuery;
   }

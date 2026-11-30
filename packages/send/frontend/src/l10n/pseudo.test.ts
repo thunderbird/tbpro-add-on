@@ -60,9 +60,10 @@ describe('en-XA at runtime', () => {
     sessionStorage.clear();
   });
 
-  it('is only negotiated when asked for by name', () => {
+  it('is only negotiated when asked for by name, in any case', () => {
     expect(negotiate(['en'])).toEqual(['en-US']);
     expect(negotiate(['en-XA'])).toEqual(['en-XA', 'en-US']);
+    expect(negotiate(['en-xa'])).toEqual(['en-XA', 'en-US']);
   });
 
   it('is selectable with ?locale= in test builds', async () => {
@@ -74,5 +75,14 @@ describe('en-XA at runtime', () => {
     // Survives a redirect that drops the query.
     window.history.replaceState(null, '', '/login');
     expect(requestedLocales('browser')).toEqual(['en-XA']);
+  });
+
+  it('is cleared again by an empty ?locale=', () => {
+    window.history.replaceState(null, '', '/send?locale=en-XA');
+    expect(requestedLocales('browser')).toEqual(['en-XA']);
+    window.history.replaceState(null, '', '/send?locale=');
+    expect(requestedLocales('browser')).not.toEqual(['en-XA']);
+    window.history.replaceState(null, '', '/send');
+    expect(requestedLocales('browser')).not.toEqual(['en-XA']);
   });
 });
