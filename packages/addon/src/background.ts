@@ -41,6 +41,7 @@ import init from '@send-frontend/lib/init';
 import { restoreKeysUsingLocalStorage } from '@send-frontend/lib/keychain';
 
 import { initSharedPinia } from '@send-frontend/lib/shared-pinia';
+import { requestedLocales, setLocale } from '@send-frontend/l10n';
 import { useConfigStore } from '@send-frontend/stores/index.js';
 import {
   closeLoginTab,
@@ -904,15 +905,21 @@ function initTelemetryListener() {
   // Not awaited: Sentry must never delay startup (#1278).
   void gateSentryOnTelemetry();
   await checkAndUninstallIfDeprecated();
-  initMenu();
   // These three only register listeners and don't depend on the login state.
-  // They go before the getLoginState() read below because that read can spend
-  // ~1.25s retrying while storage is slow to come up (see readStoredAuth in
-  // menu.ts), and an Accounts Hub sign-in landing in that window must not be
-  // missed.
+  // They go before anything that awaits: the getLoginState() read below can
+  // spend ~1.25s retrying while storage is slow to come up (see readStoredAuth
+  // in menu.ts), and an Accounts Hub sign-in landing in that window must not
+  // be missed.
   initStorageWatcher();
   initAccountHubListener();
   initTelemetryListener();
+  // The menu is labelled once, so the locale has to be settled first. The
+  // bundles are files inside the extension, so this is a local read, and a
+  // failure leaves the en-US bundle in place.
+  await setLocale(requestedLocales('thunderbird')).catch((error) => {
+    console.warn('Could not load the UI language, using en-US:', error);
+  });
+  initMenu();
   // Decide what to do with the Send cloudfile setup. cloudFileStartupAction()
   // carries the full rationale (Bug 2036665, Bug 2064203 comment 4).
   const loginState = await getLoginState();
