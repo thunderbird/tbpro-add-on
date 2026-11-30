@@ -1,3 +1,4 @@
+import { t } from '@send-frontend/l10n';
 import { buildApiUrl } from './api';
 import { probeCookiesEnabled, type CookieProbeTransport } from './cookieProbe';
 
@@ -51,13 +52,14 @@ export type BootProgress =
  */
 export const BOOT_STEPS: ReadonlyArray<{
   id: BootStepId | 'app';
-  label: string;
+  /** Fluent id; the panel formats it on render so it follows the locale. */
+  labelId: string;
 }> = [
-  { id: 'storage', label: 'Browser storage is available' },
-  { id: 'firstPartyCookie', label: 'This site can set cookies' },
-  { id: 'backend', label: 'Send server is reachable' },
-  { id: 'crossSiteCookie', label: 'Send server cookies are accepted' },
-  { id: 'app', label: 'Application loaded' },
+  { id: 'storage', labelId: 'send-boot-step-storage' },
+  { id: 'firstPartyCookie', labelId: 'send-boot-step-first-party-cookie' },
+  { id: 'backend', labelId: 'send-boot-step-backend' },
+  { id: 'crossSiteCookie', labelId: 'send-boot-step-cross-site-cookie' },
+  { id: 'app', labelId: 'send-boot-step-app' },
 ];
 
 /**
@@ -92,13 +94,13 @@ export function checkStorage(): BootStepResult {
       const roundTrip = store.getItem(PROBE_KEY);
       store.removeItem(PROBE_KEY);
       if (roundTrip !== '1') {
-        throw new Error('a stored value did not read back');
+        throw new Error(t('send-boot-detail-storage-mismatch'));
       }
     }
     return {
       id,
       outcome: 'passed',
-      detail: 'localStorage and sessionStorage are readable and writable',
+      detail: t('send-boot-detail-storage-ok'),
     };
   } catch (error) {
     return { id, outcome: 'failed', detail: describeError(error) };
@@ -121,11 +123,11 @@ export function checkFirstPartyCookie(): BootStepResult {
       .some((cookie) => cookie.trim() === `${PROBE_KEY}=1`);
     document.cookie = `${PROBE_KEY}=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT${secure}`;
     return stored
-      ? { id, outcome: 'passed', detail: 'A first-party cookie was stored' }
+      ? { id, outcome: 'passed', detail: t('send-boot-detail-cookie-stored') }
       : {
           id,
           outcome: 'warning',
-          detail: 'The browser silently dropped a first-party cookie',
+          detail: t('send-boot-detail-cookie-dropped'),
         };
   } catch (error) {
     return { id, outcome: 'warning', detail: describeError(error) };
@@ -166,11 +168,18 @@ export async function checkBackendReachable(
       fetch(buildApiUrl(serverUrl, 'health'), { cache: 'no-store', signal })
     );
     return response.ok
-      ? { id, outcome: 'passed', detail: `Reached ${origin}` }
+      ? {
+          id,
+          outcome: 'passed',
+          detail: t('send-boot-detail-backend-reached', { origin }),
+        }
       : {
           id,
           outcome: 'warning',
-          detail: `${origin} answered HTTP ${response.status}`,
+          detail: t('send-boot-detail-backend-status', {
+            origin,
+            status: String(response.status),
+          }),
         };
   } catch (error) {
     return { id, outcome: 'warning', detail: describeError(error) };
@@ -214,20 +223,19 @@ export async function checkCrossSiteCookie(
       return {
         id,
         outcome: 'passed',
-        detail: 'A cookie set by the Send server came back on the next request',
+        detail: t('send-boot-detail-cross-site-ok'),
       };
     case 'blocked':
       return {
         id,
         outcome: 'failed',
-        detail:
-          'The Send server set a cookie, but the browser did not send it back',
+        detail: t('send-boot-detail-cross-site-blocked'),
       };
     default:
       return {
         id,
         outcome: 'warning',
-        detail: 'Could not tell: the Send server did not answer the probe',
+        detail: t('send-boot-detail-cross-site-unknown'),
       };
   }
 }

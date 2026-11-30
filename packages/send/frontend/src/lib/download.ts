@@ -1,4 +1,5 @@
 import { ProgressTracker } from '@send-frontend/apps/send/stores/status-store';
+import { t } from '@send-frontend/l10n';
 import { ANALYTICS_EVENTS } from '@send-frontend/lib/analytics/events';
 import { ApiConnection } from '@send-frontend/lib/api';
 import { getBlob } from '@send-frontend/lib/filesync';
@@ -35,7 +36,7 @@ export default class Downloader {
     );
 
     if (isSuspicious) {
-      throw new Error('File has been reported as suspicious');
+      throw new Error(t('send-download-error-suspicious'));
     }
 
     const wrappingKey = await this.keychain.get(folderId);

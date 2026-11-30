@@ -45,7 +45,10 @@ const global = {
     SendLogo: true,
     SettingsIcon: true,
     UserMenu: true,
-    StandardFooter: { template: '<div><slot /></div>' },
+    StandardFooter: {
+      template:
+        '<div><slot /><slot name="privacyPolicy" /><slot name="legal" /></div>',
+    },
     UserAvatar: { template: '<span class="avatar" />' },
   },
 };
@@ -75,6 +78,7 @@ describe('navigation strings', () => {
     expect(wrapper.text()).toContain('Need help? Visit Support');
     await toGerman();
     expect(wrapper.text()).toContain('Brauchen Sie Hilfe? Zum Support');
+    expect(wrapper.text()).toContain('Datenschutzerklärung');
   });
 
   it('UserMenu', async () => {

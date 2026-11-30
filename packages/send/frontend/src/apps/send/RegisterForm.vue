@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useL10n } from '@send-frontend/l10n';
 import { trpc } from '@send-frontend/lib/trpc';
 import {
   validateEmail,
@@ -9,6 +10,7 @@ import { useMutation } from '@tanstack/vue-query';
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 
+const { t } = useL10n();
 const email = ref('');
 const password = ref('');
 const emailError = ref('');
@@ -56,15 +58,17 @@ const showErrors = () => {
   passwordConfirmError.value = '';
 
   emailError.value = !validateEmail(email.value)
-    ? 'Please enter a valid email address'
+    ? t('send-login-error-email')
     : '';
 
   passwordError.value = !validatePassword(password.value)
-    ? 'Password must be at least 12 characters long and contain at least one number and one special character'
+    ? t('send-login-error-password')
     : '';
 
   passwordConfirmError.value =
-    password.value !== passwordConfirm.value ? 'Passwords do not match' : '';
+    password.value !== passwordConfirm.value
+      ? t('send-register-error-mismatch')
+      : '';
 };
 
 const handleSubmit = async () => {
@@ -79,7 +83,7 @@ const handleSubmit = async () => {
 <template>
   <form @submit.prevent="handleSubmit">
     <div class="form-group">
-      <label for="email">Email</label>
+      <label for="email">{{ t('send-login-email-label') }}</label>
       <input
         id="email"
         v-model="email"
@@ -92,7 +96,7 @@ const handleSubmit = async () => {
     </div>
 
     <div class="form-group">
-      <label for="password">Password</label>
+      <label for="password">{{ t('send-login-password-label') }}</label>
       <input
         id="password"
         v-model="password"
@@ -105,7 +109,9 @@ const handleSubmit = async () => {
     </div>
 
     <div class="form-group">
-      <label for="passwordConfirm">Confirm Password</label>
+      <label for="passwordConfirm">{{
+        t('send-register-confirm-label')
+      }}</label>
       <input
         id="passwordConfirm"
         v-model="passwordConfirm"
@@ -125,7 +131,9 @@ const handleSubmit = async () => {
       <div>{{ registerData }}</div>
     </div>
 
-    <button type="submit" data-testid="submit-button">Register</button>
+    <button type="submit" data-testid="submit-button">
+      {{ t('send-register-button') }}
+    </button>
   </form>
 </template>
 

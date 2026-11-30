@@ -440,3 +440,128 @@ send-report-question = Sind diese Inhalte schädlich?
 send-report-link = Melden
 send-report-confirm = Bitte bestätigen Sie Ihre Meldung { $link }
 send-report-confirm-link = hier
+
+## Anmeldeformulare und Anmeldeseiten (#1088, Teil 4)
+
+send-login-email-label = E-Mail
+send-login-password-label = Passwort
+send-login-button = Anmelden
+send-login-error-email = Bitte geben Sie eine gültige E-Mail-Adresse ein
+send-login-error-password = Das Passwort muss mindestens 12 Zeichen lang sein und mindestens eine Ziffer und ein Sonderzeichen enthalten
+send-register-confirm-label = Passwort bestätigen
+send-register-button = Registrieren
+send-register-error-mismatch = Die Passwörter stimmen nicht überein
+send-login-or-register = Oder { $button }
+send-login-register-link = registrieren
+send-login-redirecting = Weiterleitung zur Anmeldung bei TB Pro…
+send-auth-sign-in = Anmelden
+send-auth-error-title = Anmeldefehler
+send-auth-redirecting-login = Weiterleitung zur Anmeldeseite…
+send-auth-success-title = Anmeldung erfolgreich
+send-auth-redirecting-dashboard = Weiterleitung zu Ihrer Übersicht…
+send-auth-failed = Anmeldung fehlgeschlagen
+send-auth-error-backend = Anmeldung beim Server fehlgeschlagen
+send-auth-error-no-addon-token = Im Speicher wurde keine ausstehende Anmeldung des Add-ons gefunden
+send-auth-error-addon-token-timeout = Zeitüberschreitung beim Warten auf die Anmeldung des Add-ons
+send-auth-completing = Anmeldung wird abgeschlossen
+
+## Seite nicht gefunden, Fehlerdialog, Fußzeile
+
+send-not-found = Seite nicht gefunden
+send-feedback-support = Brauchen Sie Hilfe? Zum Support
+send-error-boundary = Ein Fehler ist aufgetreten: { $message }
+send-footer-privacy-policy = Datenschutzerklärung
+send-footer-legal = Rechtliches
+
+## Versionshinweise
+
+send-gate-testing = Sie verwenden eine Testversion von { -send-brand }. Sie kann instabil sein.
+send-gate-dismiss = Ausblenden
+send-gate-update-title = Update verfügbar
+send-gate-update-thunderbird = Eine neue Version von Send ist verfügbar. Aktualisieren Sie { -thunderbird-brand } und seine Add-ons, um sie zu erhalten.
+send-gate-update-reload = Eine neue Version von Send ist verfügbar. Laden Sie die Seite neu, um sie zu erhalten.
+send-gate-update-announcement = { send-gate-update-title }. { $message }
+send-gate-block-title-thunderbird = Aktualisieren Sie { -thunderbird-brand }, um Send weiter zu verwenden
+send-gate-block-title-reload = Laden Sie die Seite neu, um Send weiter zu verwenden
+send-gate-block-message-addon = Diese Version des Send-Add-ons wird nicht mehr unterstützt.
+send-gate-block-message-web = Diese Version von Send ist veraltet. Laden Sie die Seite neu, um die neueste Version zu erhalten. Wenn das nicht hilft, leeren Sie den Cache Ihres Browsers.
+send-gate-how-to-update = So aktualisieren Sie
+send-gate-step-about = Öffnen Sie Hilfe > Über { -thunderbird-brand } und installieren Sie alle verfügbaren Updates.
+send-gate-step-addons = Öffnen Sie „Add-ons und Themes“, klicken Sie auf das Zahnradsymbol und wählen Sie „Auf Updates überprüfen“.
+send-gate-step-restart = Starten Sie { -thunderbird-brand } neu.
+send-gate-versions =
+    { $state ->
+        [required] Sie verwenden Version { $version }; Version { $minVersion } oder neuer ist erforderlich.
+       *[current] Sie verwenden Version { $version }.
+    }
+send-gate-reload = Neu laden
+
+## Startprüfung
+
+send-boot-starting = { -send-brand } wird gestartet
+send-boot-failed-heading = Startprüfung fehlgeschlagen
+send-boot-continue = Trotzdem fortfahren
+send-boot-step-storage = Browserspeicher ist verfügbar
+send-boot-step-first-party-cookie = Diese Website kann Cookies setzen
+send-boot-step-backend = Send-Server ist erreichbar
+send-boot-step-cross-site-cookie = Cookies des Send-Servers werden akzeptiert
+send-boot-step-app = Anwendung geladen
+send-boot-detail-storage-ok = localStorage und sessionStorage sind lesbar und beschreibbar
+send-boot-detail-storage-mismatch = ein gespeicherter Wert konnte nicht zurückgelesen werden
+send-boot-detail-cookie-stored = Ein Erstanbieter-Cookie wurde gespeichert
+send-boot-detail-cookie-dropped = Der Browser hat ein Erstanbieter-Cookie stillschweigend verworfen
+send-boot-detail-backend-reached = { $origin } erreicht
+send-boot-detail-backend-status = { $origin } antwortete mit HTTP { $status }
+send-boot-detail-cross-site-ok = Ein vom Send-Server gesetztes Cookie wurde bei der nächsten Anfrage mitgesendet
+send-boot-detail-cross-site-blocked = Der Send-Server hat ein Cookie gesetzt, aber der Browser hat es nicht mitgesendet
+send-boot-detail-cross-site-unknown = Nicht feststellbar: Der Send-Server hat auf die Prüfung nicht geantwortet
+
+## Allgemeine Bedienelemente, Seitentitel, übrige Fehler
+
+send-modal-close = Schließen
+send-logo-label = Send
+send-banner-image = { -thunderbird-brand }-Send-Symbol
+send-page-title = Send – { -thunderbird-brand }
+send-management-page-title = { -send-brand }-Einstellungen
+send-download-link-inactive = Dieser Link ist nicht mehr aktiv. Bitte wenden Sie sich an den Absender, um einen neuen Download-Link zu erhalten.
+send-upload-error-storage-exceeded = Sie haben Ihr Speicherlimit überschritten. Bitte entfernen Sie Dateien, um weiter hochladen zu können. Öffnen Sie diese Seite erneut, nachdem Sie Speicherplatz freigegeben haben.
+send-upload-error-suspicious-alert = Warnung: Diese Datei wurde als verdächtig gemeldet. Sie können sie nicht hochladen. Wenn Sie glauben, dass es sich um einen Irrtum handelt, wenden Sie sich bitte an den Support.
+send-upload-error-suspicious = Verdächtige Datei erkannt
+send-download-error-suspicious = Diese Datei wurde als verdächtig gemeldet
+send-share-error-reported = Für diesen Ordner kann kein Zugriffslink erstellt werden, weil er Dateien enthält, die wegen Missbrauchs gemeldet wurden.
+send-upload-error-no-files = Keine Dateien zum Hochladen. Bitte hängen Sie Ihre Dateien erneut an.
+send-upload-hashing = Prüfsumme wird berechnet
+send-upload-hashing-percent = Prüfsumme wird berechnet ({ $percent } %)
+send-upload-error-retries =
+    { $count ->
+        [one] Hochladen von { $fileName } nach { $count } Versuch fehlgeschlagen
+       *[other] Hochladen von { $fileName } nach { $count } Versuchen fehlgeschlagen
+    }
+send-upload-error-retries-part =
+    { $count ->
+        [one] Hochladen von { $fileName } nach { $count } Versuch fehlgeschlagen (Teil { $part })
+       *[other] Hochladen von { $fileName } nach { $count } Versuchen fehlgeschlagen (Teil { $part })
+    }
+
+## Schlüssel wiederherstellen und zurücksetzen, druckbare Schlüsselsicherung
+
+send-keys-restore-incorrect = Die Passphrase ist falsch
+send-keys-restore-not-retrieved = Die Sicherung konnte nicht vom Server abgerufen werden.
+send-keys-restore-complete = ✅ Wiederherstellung abgeschlossen
+send-keys-restore-failed = ⛔️ Die Schlüssel konnten nicht wiederhergestellt werden. Bitte prüfen Sie, ob Ihre Wiederherstellungsphrase stimmt.
+send-keys-reset-error-failed = Ihr Verschlüsselungsschlüssel konnte nicht zurückgesetzt werden: { $error }
+send-keys-reset-error-not-saved = Ihr Verschlüsselungsschlüssel wurde zurückgesetzt, konnte aber auf diesem Gerät nicht gespeichert werden ({ $error }). Notieren Sie sich die angezeigte Wiederherstellungsphrase und stellen Sie damit den Zugang wieder her.
+send-keys-backup-error-not-saved = Ihr Wiederherstellungsschlüssel konnte nicht vollständig gespeichert werden ({ $error }). Behalten Sie die angezeigte Phrase und versuchen Sie es erneut.
+send-key-pdf-title = Sichere Schlüsselsicherung für Send
+send-key-pdf-warning = Mit Ihrem Verschlüsselungsschlüssel greifen Sie auf Ihre verschlüsselten Dateien zu.
+send-key-pdf-warning-text = ⚠ WICHTIG: { send-key-pdf-warning }
+send-key-pdf-lose = Wenn Sie Ihren Schlüssel verlieren, können Sie in { -send-brand } keine Dateien mehr ansehen oder hochladen.
+send-key-pdf-never-stored = Ihr Schlüssel wird nie auf unseren Servern gespeichert und kann nicht wiederhergestellt werden.
+send-key-pdf-new-device = Wenn Sie sich auf einem neuen Gerät anmelden oder Ihre Sitzung endet, brauchen Sie Ihren Schlüssel, um den Zugang wiederherzustellen.
+send-key-pdf-instruction = Füllen Sie dieses Formular aus, speichern Sie es und bewahren Sie es an einem sicheren Ort auf, den Sie nicht vergessen.
+send-key-pdf-form-title = Send-Verschlüsselungsschlüssel
+send-key-pdf-account-label = THUNDERMAIL-KONTO
+send-key-pdf-key-label = SEND-VERSCHLÜSSELUNGSSCHLÜSSEL
+send-key-pdf-generated = Erstellt
+send-key-pdf-learn-more = Mehr über Verschlüsselungsschlüssel erfahren
+send-key-pdf-learn-more-text = Mehr erfahren: { $url }

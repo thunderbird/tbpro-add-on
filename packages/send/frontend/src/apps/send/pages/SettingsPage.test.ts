@@ -56,7 +56,7 @@ const stubs = {
   DeleteSendDataSuccessCard: true,
   RestoreKeys: true,
   ResetKeyModal: true,
-  SecurityAndPrivacy: true,
+  ManageKeys: true,
   SupportBox: true,
 };
 
@@ -164,9 +164,7 @@ describe('SettingsPage.vue', () => {
     expect(modal.exists()).toBe(true);
     expect(modal.props('words')).toEqual(['brave', 'oil']);
     expect(modal.props('saving')).toBe(false);
-    expect(wrapper.findComponent({ name: 'SecurityAndPrivacy' }).exists()).toBe(
-      true
-    );
+    expect(wrapper.findComponent({ name: 'ManageKeys' }).exists()).toBe(true);
   });
 
   it('wires the modal to confirmReset and cancelReset', async () => {

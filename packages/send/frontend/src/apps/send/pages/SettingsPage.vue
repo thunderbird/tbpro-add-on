@@ -9,7 +9,7 @@ import DeleteSendDataCard from '../views/DeleteSendDataCard.vue';
 import DeleteSendDataSuccessCard from '../views/DeleteSendDataSuccessCard.vue';
 import ResetKeyModal from '../views/ResetKeyModal.vue';
 import RestoreKeys from '../views/RestoreKeys.vue';
-import SecurityAndPrivacy from '../views/SecurityAndPrivacy.vue';
+import ManageKeys from '../views/ManageKeys.vue';
 import SupportBox from '../views/SupportBox.vue';
 const { t } = useL10n();
 const route = useRoute();
@@ -96,10 +96,9 @@ const closeDeleteCard = () => {
           :on-reset="beginReset"
           @cancel="() => router.push('/send/profile?showDashboard=true')"
         />
-        <SecurityAndPrivacy
+        <ManageKeys
           v-else-if="backupData === 'KEYS_IN_LOCAL_STORAGE'"
-          :show-keys-by-default="true"
-          :begin-reset="beginReset"
+          @confirm="beginReset"
         />
       </section>
       <SupportBox />

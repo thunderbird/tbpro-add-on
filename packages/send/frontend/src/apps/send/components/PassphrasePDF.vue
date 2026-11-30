@@ -2,16 +2,18 @@
 import SendIconBlack from '@send-frontend/apps/common/SendIconBlack.vue';
 import ShieldIconBlack from '@send-frontend/apps/common/ShieldIconBlack.vue';
 import { useAsciiPDF } from '@send-frontend/composables/useAsciiPDF';
+import { useL10n } from '@send-frontend/l10n';
 import { downloadTxt } from '@send-frontend/lib/filesync';
 import { useKeychainStore, useUserStore } from '@send-frontend/stores';
 import { computed, onMounted, ref } from 'vue';
 
+const { t, locale } = useL10n();
 const { user } = useUserStore();
 const { keychain } = useKeychainStore();
 
 const formattedDate = computed(() => {
   const date = new Date();
-  return date.toLocaleDateString('en-US', {
+  return date.toLocaleDateString(locale.value, {
     year: 'numeric',
     month: 'short',
     day: '2-digit',
@@ -23,27 +25,17 @@ const passphraseFromLocalStorage = keychain.getPassphraseValue();
 // Text content refs
 const logoText = ref('Thunderbird');
 const logoBadge = ref('PRO');
-const title = ref('Send Secure Key Backup');
-const warningText = ref(
-  'Your encryption key gives you access to your encrypted files.'
-);
-const bullet1 = ref(
-  'If you lose your key, you will no longer be able to view or upload files in Thunderbird Send.'
-);
-const bullet2 = ref(
-  'Your key is never stored on our servers and cannot be recovered.'
-);
-const bullet3 = ref(
-  "When you sign in on a new device or your session ends, you'll need your key to restore access."
-);
-const instruction = ref(
-  "Fill out and save this form, then store it in a safe place you'll remember."
-);
-const formTitle = ref('Send Encryption Key');
-const accountLabel = ref('THUNDERMAIL ACCOUNT');
-const keyLabel = ref('SEND ENCRYPTION KEY');
-const generatedLabel = ref('Generated');
-const learnMoreText = ref('Learn more about encryption keys');
+const title = computed(() => t('send-key-pdf-title'));
+const warningText = computed(() => t('send-key-pdf-warning'));
+const bullet1 = computed(() => t('send-key-pdf-lose'));
+const bullet2 = computed(() => t('send-key-pdf-never-stored'));
+const bullet3 = computed(() => t('send-key-pdf-new-device'));
+const instruction = computed(() => t('send-key-pdf-instruction'));
+const formTitle = computed(() => t('send-key-pdf-form-title'));
+const accountLabel = computed(() => t('send-key-pdf-account-label'));
+const keyLabel = computed(() => t('send-key-pdf-key-label'));
+const generatedLabel = computed(() => t('send-key-pdf-generated'));
+const learnMoreText = computed(() => t('send-key-pdf-learn-more'));
 const learnMoreUrl = ref('https://support.tb.pro');
 
 // Generate ASCII version with all text content
@@ -51,7 +43,7 @@ const { asciiContent } = useAsciiPDF({
   logoText,
   logoBadge,
   title,
-  warningText: computed(() => '⚠ IMPORTANT: ' + warningText.value),
+  warningText: computed(() => t('send-key-pdf-warning-text')),
   bullet1,
   bullet2,
   bullet3,
@@ -60,7 +52,9 @@ const { asciiContent } = useAsciiPDF({
   accountLabel,
   keyLabel,
   generatedLabel,
-  learnMore: computed(() => `Learn more: ${learnMoreUrl.value}`),
+  learnMore: computed(() =>
+    t('send-key-pdf-learn-more-text', { url: learnMoreUrl.value })
+  ),
   email: computed(() => user.thundermailEmail || user.email),
   passphrase: ref(passphraseFromLocalStorage),
   date: formattedDate,

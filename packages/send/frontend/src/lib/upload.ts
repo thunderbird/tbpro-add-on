@@ -5,6 +5,7 @@ import {
 } from '@send-frontend/apps/send/stores/folder-store.types';
 import type { ProcessStage } from '@send-frontend/apps/send/stores/status-store';
 import { ProgressTracker } from '@send-frontend/apps/send/stores/status-store';
+import { t } from '@send-frontend/l10n';
 import { ApiCallFailure, ApiConnection } from '@send-frontend/lib/api';
 import { NamedBlob, sendBlob } from '@send-frontend/lib/filesync';
 import { Keychain } from '@send-frontend/lib/keychain';
@@ -211,7 +212,7 @@ export default class Uploader {
     // Don't call initialize() here as it resets fileName.
     progressTracker.setUploadSize(fileBlob.size);
     progressTracker.setProcessStage('hashing');
-    progressTracker.setText('Hashing file');
+    progressTracker.setText(t('send-upload-hashing'));
 
     // Parts and their raw-bytes hashes are produced in order by the streaming
     // producer below. partReady[i] resolves once parts[i]/hashes[i] are
@@ -255,7 +256,9 @@ export default class Uploader {
               // their "Uploading…"/"Encrypting…" updates during the overlap.
               if (parts[0] !== undefined) return;
               const pct = Math.round((bytesHashed / fileBlob.size) * 100);
-              progressTracker.setText(`Hashing file (${pct}%)`);
+              progressTracker.setText(
+                t('send-upload-hashing-percent', { percent: String(pct) })
+              );
             }
           )) {
             parts[produced] = part.blob;
@@ -459,9 +462,16 @@ export default class Uploader {
           console.error(`Create-entry attempt ${retryCount} failed:`, error);
 
           if (retryCount >= maxRetries) {
-            const failureMessage =
-              `Upload failed for ${fileBlob.name} after ${maxRetries} attempts` +
-              (part ? ` (part ${part})` : '');
+            const failureMessage = part
+              ? t('send-upload-error-retries-part', {
+                  fileName: fileBlob.name,
+                  count: maxRetries,
+                  part: String(part),
+                })
+              : t('send-upload-error-retries', {
+                  fileName: fileBlob.name,
+                  count: maxRetries,
+                });
             console.error(failureMessage, error);
             throw new Error(failureMessage);
           }
@@ -556,7 +566,7 @@ export default class Uploader {
         const failureMessage =
           fatalError instanceof Error
             ? fatalError.message
-            : `Upload failed for ${fileBlob.name}`;
+            : t('send-upload-error-failed-for', { fileName: fileBlob.name });
         progressTracker.setProcessStage('error');
         progressTracker.setText(failureMessage);
         progressTracker.error = failureMessage;

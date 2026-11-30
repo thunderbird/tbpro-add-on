@@ -15,3 +15,5 @@ addon-menu-back = Zurück
 
 addon-popup-title = Mit { -send-brand } hochladen
 addon-management-title = TB Pro Add-on
+
+addon-management-sign-in = Melden Sie sich mit { -thundermail-brand } an, um Send zu nutzen oder den Zugang zu Ihren verschlüsselten Dateien wiederherzustellen.

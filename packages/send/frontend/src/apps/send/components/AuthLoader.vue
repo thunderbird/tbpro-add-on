@@ -13,11 +13,18 @@
  * wasteful). Element ids are generated with useId() to keep the clip-path and
  * mask references unique even if several loaders mount at once.
  */
-import { onBeforeUnmount, onMounted, useId, useTemplateRef } from 'vue';
+import { useL10n } from '@send-frontend/l10n';
+import {
+  computed,
+  onBeforeUnmount,
+  onMounted,
+  useId,
+  useTemplateRef,
+} from 'vue';
 
-withDefaults(defineProps<{ message?: string }>(), {
-  message: 'Completing authentication',
-});
+const props = defineProps<{ message?: string }>();
+const { t } = useL10n();
+const text = computed(() => props.message ?? t('send-auth-completing'));
 
 const BLUE = 'var(--colour-primary-default)';
 const WHITE = 'var(--colour-surface-base)';
@@ -136,14 +143,9 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div
-    class="auth-loader"
-    role="status"
-    aria-live="polite"
-    :aria-label="message"
-  >
+  <div class="auth-loader" role="status" aria-live="polite" :aria-label="text">
     <p class="auth-loader__text">
-      {{ message }}<span class="dot one">.</span><span class="dot two">.</span
+      {{ text }}<span class="dot one">.</span><span class="dot two">.</span
       ><span class="dot three">.</span>
     </p>
 

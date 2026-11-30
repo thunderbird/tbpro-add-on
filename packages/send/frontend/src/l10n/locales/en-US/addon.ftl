@@ -37,3 +37,9 @@ addon-menu-back = Back
 addon-popup-title = Upload with { -send-brand }
 # Tab title of the add-on management page.
 addon-management-title = TB Pro Addon
+
+## Management page
+
+# Text above the sign-in button on the add-on’s settings page while signed out.
+# "Send" is the product name; do not translate it.
+addon-management-sign-in = Sign in with { -thundermail-brand } to use Send or restore access to your encrypted files.

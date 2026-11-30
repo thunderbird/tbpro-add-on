@@ -39,6 +39,14 @@ const ENGLISH_DENYLIST = [
   "Close",
   "Send",
   "Thank you",
+  "Login",
+  "Register",
+  "Email",
+  "Sign In",
+  "Need help",
+  "Privacy Policy",
+  "Legal",
+  "Page not found",
 ];
 const MIGRATED = [
   "Log out",
@@ -55,6 +63,14 @@ const MIGRATED = [
   "Settings",
   "Delete",
   "Save",
+  "Login",
+  "Register",
+  "Email",
+  "Sign In",
+  "Need help",
+  "Privacy Policy",
+  "Legal",
+  "Page not found",
 ];
 
 async function expectLocalized(page: Page, label: string) {
@@ -95,8 +111,18 @@ test.describe("Pseudo-locale", { tag: [PLAYWRIGHT_TAG_DEV_DESKTOP] }, () => {
     page.on("dialog", (dialog) => dialog.accept());
     await page.goto("/send?locale=en-XA");
     await expect(page.locator("html")).toHaveAttribute("lang", "en-XA");
+    await expect(registerButton).toBeVisible();
+    await expectLocalized(page, "login form");
 
+    // Unknown address: the 404 page. The override survives in sessionStorage.
+    await page.goto("/l10n-pseudo-missing-page");
+    await expect(page.getByRole("heading", { name: "404" })).toBeVisible();
+    await expectLocalized(page, "404 page");
+
+    await page.goto("/send");
     await registerButton.click();
+    await expect(confirmPasswordField).toBeVisible();
+    await expectLocalized(page, "register form");
     await emailField.fill(`l10n-pseudo${Date.now()}@tb.pro`);
     await passwordField.fill(password);
     await confirmPasswordField.fill(password);

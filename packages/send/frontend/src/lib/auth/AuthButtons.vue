@@ -2,7 +2,7 @@
 import FeedbackBox from '@send-frontend/apps/common/FeedbackBox.vue';
 import RightArrowIcon from '@send-frontend/apps/common/RightArrowIcon.vue';
 import { PrimaryButton } from '@thunderbirdops/services-ui';
-import { ref } from 'vue';
+import { useL10n } from '@send-frontend/l10n';
 
 type ReturnType = Promise<void> | void;
 defineProps<{
@@ -11,7 +11,7 @@ defineProps<{
   loginToOidcForExtension: () => ReturnType;
 }>();
 
-const loginText = ref('Sign In');
+const { t } = useL10n();
 </script>
 
 <template>
@@ -23,7 +23,7 @@ const loginText = ref('Sign In');
     >
       <div class="buttons-container">
         <span class="button-text">
-          {{ loginText }}
+          {{ t('send-auth-sign-in') }}
         </span>
         <RightArrowIcon />
       </div>
@@ -36,7 +36,7 @@ const loginText = ref('Sign In');
     >
       <div class="buttons-container">
         <span class="button-text">
-          {{ loginText }}
+          {{ t('send-auth-sign-in') }}
         </span>
         <RightArrowIcon />
       </div>

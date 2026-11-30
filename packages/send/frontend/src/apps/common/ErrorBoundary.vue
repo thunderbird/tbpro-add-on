@@ -1,8 +1,10 @@
 <script setup>
+import { useL10n } from '@send-frontend/l10n';
 import { onErrorCaptured, ref } from 'vue';
 import FeedbackBox from './FeedbackBox.vue';
 import Modal from './ModalComponent.vue';
 
+const { t } = useL10n();
 const hasError = ref(false);
 const error = ref(null);
 
@@ -23,7 +25,7 @@ const reload = () => {
 <template>
   <div>
     <Modal v-if="hasError" @close="reload">
-      <p>An error occurred: {{ error.message }}</p>
+      <p>{{ t('send-error-boundary', { message: error.message }) }}</p>
       <FeedbackBox />
     </Modal>
     <div v-else>

@@ -283,10 +283,3 @@ export const uploadWithTracker = ({
     return attemptPut(uploadBlob, 0);
   });
 };
-
-export const getDaysToExpiryText = (daysToExpiry: number) => {
-  if (daysToExpiry === 1) {
-    return `Expires in ${daysToExpiry} day`;
-  }
-  return `Expires in ${daysToExpiry} days`;
-};

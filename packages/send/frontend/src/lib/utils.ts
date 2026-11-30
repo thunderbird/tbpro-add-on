@@ -1,3 +1,4 @@
+import { t } from '@send-frontend/l10n';
 import { ApiConnection } from '@send-frontend/lib/api';
 import { NamedBlob } from '@send-frontend/types';
 import JSZip from 'jszip';
@@ -351,10 +352,8 @@ const assertNotSuspicious = async (api: ApiConnection, fileHash: string) => {
   );
 
   if (isSuspicious) {
-    alert(
-      'Warning: This file has been reported as suspicious. You cannot upload it. If you believe this is an error, please contact support.'
-    );
-    throw new Error('Suspicious file detected');
+    alert(t('send-upload-error-suspicious-alert'));
+    throw new Error(t('send-upload-error-suspicious'));
   }
 };
 

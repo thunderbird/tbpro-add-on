@@ -21,6 +21,7 @@ import {
   downloadPassPhrase,
   parsePassphrase,
 } from '@send-frontend/lib/passphraseUtils';
+import { t } from '@send-frontend/l10n';
 import { trpc } from '@send-frontend/lib/trpc';
 import useApiStore from '@send-frontend/stores/api-store';
 import useMetricsStore from '@send-frontend/stores/metrics';
@@ -173,7 +174,7 @@ export const useBackupAndRestore = () => {
     } catch (e) {
       // Nothing local changed: the old key still works everywhere.
       backupStore.setErrorMessage(
-        `Could not reset your encryption key: ${String(e)}`
+        t('send-keys-reset-error-failed', { error: String(e) })
       );
       return false;
     }
@@ -188,9 +189,7 @@ export const useBackupAndRestore = () => {
       return true;
     } catch (e) {
       backupStore.setErrorMessage(
-        `Your encryption key was reset, but it could not be saved on this ` +
-          `device (${String(e)}). Write down the recovery phrase shown and ` +
-          `use it to restore access.`
+        t('send-keys-reset-error-not-saved', { error: String(e) })
       );
       return false;
     }
@@ -318,8 +317,7 @@ export const useBackupAndRestore = () => {
     } catch (e) {
       console.error('Error backing up keys', e);
       backupStore.setErrorMessage(
-        `Could not finish saving your recovery key (${String(e)}). ` +
-          `Keep the phrase shown and try again.`
+        t('send-keys-backup-error-not-saved', { error: String(e) })
       );
       return false;
     } finally {

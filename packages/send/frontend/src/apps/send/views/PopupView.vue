@@ -41,7 +41,6 @@ const folderStore = useFolderStore();
 const { isError: uploadingError, uploadAndShare } = useUploadAndShare();
 
 const { files, requestFiles } = usePopupFileList();
-const message = ref('');
 
 async function handleUploadAndShare(
   files: FileItem[],
@@ -76,12 +75,10 @@ const {
       await validators();
 
     if (!hasBackedUpKeys) {
-      message.value = `Please make sure you have backed up or restored your keys. Go back to the compositon panel and follow the instructions`;
       // close this window and open the management page
       return false;
     }
     if (!isTokenValid || hasForcedLogin) {
-      message.value = `You're not logged in properly. Please go back to the compositon panel to log back in`;
       return false;
     }
     // Guard: a locked keychain means the stored passphrase no longer decrypts
@@ -95,7 +92,6 @@ const {
     // test in src/test/composables/useUploadAndShare.test.ts; this SFC is not
     // unit-tested in isolation.)
     if (keychain.locked === true) {
-      message.value = `Your passphrase changed on another device. Please complete passphrase recovery to continue.`;
       return false;
     }
     // If everything is fine, we initialize the app

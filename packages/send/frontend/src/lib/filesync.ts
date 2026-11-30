@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { ProgressTracker } from '@send-frontend/apps/send/stores/status-store';
+import { t } from '@send-frontend/l10n';
 import { decryptStream } from '@send-frontend/lib/ece';
 import {
   _download,
@@ -67,7 +68,7 @@ export async function getBlob(
   );
 
   if (isSuspicious) {
-    throw new Error('File has been reported as suspicious');
+    throw new Error(t('send-download-error-suspicious'));
   }
 
   try {

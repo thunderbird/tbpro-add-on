@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useClientGate } from '@send-frontend/composables/useClientGate';
+import { useL10n } from '@send-frontend/l10n';
 import { CLIENT_GATE_WAIT_MS } from '@send-frontend/lib/const';
 import * as Sentry from '@sentry/vue';
 import { PrimaryButton } from '@thunderbirdops/services-ui';
@@ -13,6 +14,7 @@ const emit = defineEmits<{ blocked: []; unblocked: [] }>();
 
 // Inside Thunderbird (popup, management page or a tab) the fix is updating
 // Thunderbird and its add-ons; in a browser it is reloading the page.
+const { t } = useL10n();
 const { isThunderbirdHost, isDev } = useConfigStore();
 const prefersDark = usePreferredDark();
 const { gate, clientVersion, error, isPending } = useClientGate();
@@ -53,12 +55,27 @@ watch(
   { immediate: true }
 );
 
-const defaultTitle = isThunderbirdHost
-  ? 'Update Thunderbird to continue using Send'
-  : 'Reload to continue using Send';
-const defaultMessage = isThunderbirdHost
-  ? 'This version of the Send add-on is no longer supported.'
-  : 'This version of Send is out of date. Reload the page to get the latest version; if that does not help, clear your browser cache.';
+const defaultTitle = computed(() =>
+  t(
+    isThunderbirdHost
+      ? 'send-gate-block-title-thunderbird'
+      : 'send-gate-block-title-reload'
+  )
+);
+const defaultMessage = computed(() =>
+  t(
+    isThunderbirdHost
+      ? 'send-gate-block-message-addon'
+      : 'send-gate-block-message-web'
+  )
+);
+const versionsText = computed(() =>
+  t('send-gate-versions', {
+    state: gate.value.minVersion ? 'required' : 'current',
+    version: clientVersion,
+    minVersion: gate.value.minVersion ?? '',
+  })
+);
 
 const reload = () => {
   window.location.reload();
@@ -91,32 +108,24 @@ const toggleInstructions = () => {
         :aria-expanded="showInstructions"
         @click="toggleInstructions"
       >
-        How to update
+        {{ t('send-gate-how-to-update') }}
       </PrimaryButton>
       <ol
         v-if="showInstructions"
         class="instructions"
         data-testid="client-gate-instructions"
       >
-        <li>
-          Open Help &gt; About Thunderbird and install any available update.
-        </li>
-        <li>
-          Open Add-ons and Themes, click the gear icon and choose Check for
-          Updates.
-        </li>
-        <li>Restart Thunderbird.</li>
+        <li>{{ t('send-gate-step-about') }}</li>
+        <li>{{ t('send-gate-step-addons') }}</li>
+        <li>{{ t('send-gate-step-restart') }}</li>
       </ol>
     </template>
     <template v-else>
       <p class="versions" data-testid="client-gate-versions">
-        You are using version {{ clientVersion
-        }}<template v-if="gate.minVersion"
-          >; version {{ gate.minVersion }} or newer is required</template
-        >.
+        {{ versionsText }}
       </p>
       <PrimaryButton data-testid="refresh-button" @click="reload">
-        Reload
+        {{ t('send-gate-reload') }}
       </PrimaryButton>
     </template>
 

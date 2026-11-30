@@ -44,7 +44,7 @@ const stubs = {
   DangerButton: { template: '<button><slot /></button>' },
   BaseButton: { template: '<button><slot /></button>' },
   ProgressBarDashboard: true,
-  SecurityAndPrivacy: true,
+  ManageKeys: true,
   SupportBox: true,
 };
 

@@ -52,10 +52,6 @@ function updateIsPasswordProtected(value: boolean) {
 function updatePassword(value: string) {
   emit('update:password', value);
 }
-
-// function updatePasswordHint(value: string) {
-//   emit('update:passwordHint', value);
-// }
 </script>
 
 <template>
@@ -129,24 +125,6 @@ function updatePassword(value: string) {
           {{ t('send-upload-password-help') }}
         </p>
       </div>
-
-      <!-- Password Hint (coming soon) -->
-      <!-- <div class="field-group">
-        <label for="password-hint" class="field-label">Password Hint</label>
-        <input
-          id="password-hint"
-          :value="passwordHint"
-          type="text"
-          class="input-field"
-          placeholder="best open source email ever eevee"
-          @input="updatePasswordHint(($event.target as HTMLInputElement).value)"
-        />
-        <p class="field-help">
-          Enter a password hint to help your recipient know. For instance, "The
-          first ten letters of your last name and all four letters of your phone
-          number"
-        </p>
-      </div> -->
     </div>
   </FileUploadTemplate>
 </template>

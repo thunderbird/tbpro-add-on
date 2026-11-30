@@ -29,6 +29,7 @@
  */
 import { useIsRouteExtension } from '@send-frontend/composables/isRouteExtension';
 import { dbUserSetup } from '@send-frontend/lib/helpers';
+import { useL10n } from '@send-frontend/l10n';
 import { CLIENT_MESSAGES } from '@send-frontend/lib/messages';
 import { useAuthStore } from '@send-frontend/stores';
 import useApiStore from '@send-frontend/stores/api-store';
@@ -45,6 +46,7 @@ import TBBanner from '../common/TBBanner.vue';
 import { useConfigStore } from './stores/config-store';
 import useFolderStore from './stores/folder-store';
 
+const { t } = useL10n();
 const sessionInfo = ref(null);
 
 const { api } = useApiStore();
@@ -97,7 +99,7 @@ async function _loginToOIDC() {
       banner only belongs on the public-login screen where the user actually
       stays and can act on it.
     -->
-    <p v-if="!isPublicLogin">Redirecting to TB Pro login...</p>
+    <p v-if="!isPublicLogin">{{ t('send-login-redirecting') }}</p>
     <template v-else>
       <CookiesBlockedBanner />
       <TBBanner />

@@ -4,12 +4,14 @@ import WithLoader from '@addon/assets/WithLoader.vue';
 import { BASE_URL } from '@send-frontend/apps/common/constants';
 import { useAuth } from '@send-frontend/lib/auth';
 import AuthButtons from '@send-frontend/lib/auth/AuthButtons.vue';
+import { useL10n } from '@send-frontend/l10n';
 import { useAuthStore } from '@send-frontend/stores';
 import CompatibilityBanner from '@send-frontend/apps/common/CompatibilityBanner.vue';
 import CompatibilityBoundary from '@send-frontend/apps/common/CompatibilityBoundary.vue';
 import VersionTag from '@send-frontend/apps/common/VersionTag.vue';
 import AdminPage from './AdminPage.vue';
 
+const { t } = useL10n();
 const authStore = useAuthStore();
 
 const { isLoggedIn, refetchAuth, isLoadingAuth } = useAuth();
@@ -33,10 +35,7 @@ async function openLoginPage() {
       <CompatibilityBanner />
       <WithLoader :is-loading="isLoadingAuth">
         <div v-if="!isLoggedIn" class="login-section">
-          <p class="description">
-            Sign in with Thundermail to use Send or restore access to your
-            encrypted files.
-          </p>
+          <p class="description">{{ t('addon-management-sign-in') }}</p>
           <AuthButtons
             :is-extension="true"
             :login-to-oidc="_loginToOIDC"

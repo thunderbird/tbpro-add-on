@@ -786,3 +786,239 @@ send-report-link = Report it
 send-report-confirm = Please confirm your report { $link }
 # Link text that sends the report.
 send-report-confirm-link = here
+
+## Sign-in forms and authentication pages (#1088 batch 4).
+
+# Label of the email field on the sign-in and registration forms.
+send-login-email-label = Email
+# Label of the password field on the sign-in and registration forms.
+send-login-password-label = Password
+# Button that submits the sign-in form (a verb).
+send-login-button = Login
+# Error below the email field.
+send-login-error-email = Please enter a valid email address
+# Error below the password field; states the password rules.
+send-login-error-password = Password must be at least 12 characters long and contain at least one number and one special character
+# Label of the second password field on the registration form.
+send-register-confirm-label = Confirm Password
+# Button that submits the registration form (a verb).
+send-register-button = Register
+# Error when the two passwords on the registration form differ.
+send-register-error-mismatch = Passwords do not match
+# Below the sign-in form. { $button } is a button labelled with send-login-register-link.
+send-login-or-register = Or { $button }
+# Button below the sign-in form that switches to the registration form (a verb).
+send-login-register-link = register
+# Shown while the page sends the user to the sign-in page. "TB Pro" is a product name; do not translate it.
+send-login-redirecting = Redirecting to TB Pro login…
+# Button that starts signing in.
+send-auth-sign-in = Sign In
+# Title when signing in failed.
+send-auth-error-title = Authentication Error
+# Shown below that title before the sign-in page opens again.
+send-auth-redirecting-login = Redirecting to login page…
+# Title when signing in worked.
+send-auth-success-title = Authentication Successful
+# Shown below that title before the account overview opens.
+send-auth-redirecting-dashboard = Redirecting to your dashboard…
+# Error when signing in failed for an unknown reason.
+send-auth-failed = Authentication failed
+# Error when the server did not accept the sign-in.
+send-auth-error-backend = Backend authentication failed
+# Error when the page that finishes signing in from the add-on was opened without a sign-in in progress.
+send-auth-error-no-addon-token = No pending addon token found in storage
+# Error when the add-on did not hand over the sign-in in time.
+send-auth-error-addon-token-timeout = Timed out waiting for pending addon token
+# Loading text while signing in finishes; three animated dots follow it.
+send-auth-completing = Completing authentication
+
+## Page not found, error dialog, footer links.
+
+# Shown for an address that does not exist (below the number 404).
+send-not-found = Page not found
+# Link to the support site below error messages and the sign-in buttons.
+send-feedback-support = Need help? Visit Support
+# Dialog shown when the app hit an unexpected error. { $message } is the error text.
+send-error-boundary = An error occurred: { $message }
+# Footer link to the privacy policy.
+send-footer-privacy-policy = Privacy Policy
+# Footer link to the legal notices and terms.
+send-footer-legal = Legal
+
+## Version notices: testing build, update available, update required.
+
+# Banner on test servers.
+send-gate-testing = You are using a testing version of { -send-brand }. It may be unstable.
+# Screen-reader label of the button that hides a banner.
+send-gate-dismiss = Dismiss
+# Title of the banner that offers a newer version.
+send-gate-update-title = Update available
+# Banner text inside Thunderbird when a newer version exists.
+# "Send" is the product name; do not translate it.
+send-gate-update-thunderbird = A new version of Send is available. Update { -thunderbird-brand } and its add-ons to get it.
+# Banner text in a browser when a newer version exists.
+# "Send" is the product name; do not translate it.
+send-gate-update-reload = A new version of Send is available. Reload the page to get it.
+# Read out by screen readers when the banner appears. { $message } is the banner text.
+send-gate-update-announcement = { send-gate-update-title }. { $message }
+# Title of the screen that replaces the app inside Thunderbird when it is too old.
+# "Send" is the product name; do not translate it.
+send-gate-block-title-thunderbird = Update { -thunderbird-brand } to continue using Send
+# Title of the same screen in a browser.
+# "Send" is the product name; do not translate it.
+send-gate-block-title-reload = Reload to continue using Send
+# Text of that screen inside Thunderbird.
+# "Send" is the product name; do not translate it.
+send-gate-block-message-addon = This version of the Send add-on is no longer supported.
+# Text of that screen in a browser.
+# "Send" is the product name; do not translate it.
+send-gate-block-message-web = This version of Send is out of date. Reload the page to get the latest version; if that does not help, clear your browser cache.
+# Button that shows the update steps below.
+send-gate-how-to-update = How to update
+# Update step 1. "Help > About" is a menu path; use the names in the localized application.
+send-gate-step-about = Open Help > About { -thunderbird-brand } and install any available update.
+# Update step 2. "Add-ons and Themes" and "Check for Updates" are names in the localized application.
+send-gate-step-addons = Open Add-ons and Themes, click the gear icon and choose Check for Updates.
+# Update step 3.
+send-gate-step-restart = Restart { -thunderbird-brand }.
+# Version line on the browser screen. { $version } is the running version; $state is
+# "required" when the server names a minimum version ({ $minVersion }).
+send-gate-versions =
+    { $state ->
+        [required] You are using version { $version }; version { $minVersion } or newer is required.
+       *[current] You are using version { $version }.
+    }
+# Button that reloads the page.
+send-gate-reload = Reload
+
+## Startup check panel (shown before the main app loads).
+
+# Screen-reader label of the spinner while the app starts.
+send-boot-starting = Starting { -send-brand }
+# Heading of the checklist when a startup check blocks the app.
+send-boot-failed-heading = Startup check failed
+# Button that starts the app although a check failed.
+send-boot-continue = Continue anyway
+# Checklist step.
+send-boot-step-storage = Browser storage is available
+# Checklist step.
+send-boot-step-first-party-cookie = This site can set cookies
+# Checklist step.
+# "Send" is the product name; do not translate it.
+send-boot-step-backend = Send server is reachable
+# Checklist step.
+# "Send" is the product name; do not translate it.
+send-boot-step-cross-site-cookie = Send server cookies are accepted
+# Checklist step: the main app finished loading.
+send-boot-step-app = Application loaded
+# Detail below the storage step when it passed. localStorage and sessionStorage are technical names; do not translate them.
+send-boot-detail-storage-ok = localStorage and sessionStorage are readable and writable
+# Detail below the storage step when a test value could not be read back.
+send-boot-detail-storage-mismatch = a stored value did not read back
+# Detail below the cookie step when it passed.
+send-boot-detail-cookie-stored = A first-party cookie was stored
+# Detail below the cookie step when the browser discarded the cookie.
+send-boot-detail-cookie-dropped = The browser silently dropped a first-party cookie
+# Detail below the server step. { $origin } is the server address.
+send-boot-detail-backend-reached = Reached { $origin }
+# Detail below the server step. { $origin } is the server address, { $status } an HTTP status code such as 503.
+send-boot-detail-backend-status = { $origin } answered HTTP { $status }
+# Detail below the server-cookie step when it passed.
+# "Send" is the product name; do not translate it.
+send-boot-detail-cross-site-ok = A cookie set by the Send server came back on the next request
+# Detail below the server-cookie step when the browser blocks the cookie.
+# "Send" is the product name; do not translate it.
+send-boot-detail-cross-site-blocked = The Send server set a cookie, but the browser did not send it back
+# Detail below the server-cookie step when the server did not answer.
+# "Send" is the product name; do not translate it.
+send-boot-detail-cross-site-unknown = Could not tell: the Send server did not answer the probe
+
+## Shared controls, page titles and leftover errors.
+
+# Screen-reader label of the button that closes a dialog.
+send-modal-close = Close
+# Screen-reader name of the logo in the header.
+# "Send" is the product name; do not translate it.
+send-logo-label = Send
+# Text alternative of the logo on the sign-in page.
+send-banner-image = { -thunderbird-brand } send icon
+# Browser tab title of the web app.
+# "Send" is the product name; do not translate it.
+send-page-title = Send – { -thunderbird-brand }
+# Window title of the stand-alone settings page.
+send-management-page-title = { -send-brand } Settings
+# Share link page when the link has no files left.
+send-download-link-inactive = This link is no longer active. Please reach out to the sender for a new download link.
+# Error when the account has no storage left.
+send-upload-error-storage-exceeded = You have exceeded your storage limit. Please remove files to continue uploading. Try re opening this page after freeing up space.
+# Alert when the picked file matches a file reported as harmful.
+send-upload-error-suspicious-alert = Warning: This file has been reported as suspicious. You cannot upload it. If you believe this is an error, please contact support.
+# Short upload error for the same case.
+send-upload-error-suspicious = Suspicious file detected
+# Download error when the file was reported as harmful.
+send-download-error-suspicious = File has been reported as suspicious
+# Error when a share link is requested for a folder holding reported files.
+send-share-error-reported = Cannot create access link for this container because it contains files that have been reported for abuse.
+# Upload error when the file list is empty.
+send-upload-error-no-files = No files to upload. Please attach your files again.
+# Upload progress text while the file’s checksum is computed.
+send-upload-hashing = Hashing file
+# Same, with progress. { $percent } is a number from 0 to 100.
+send-upload-hashing-percent = Hashing file ({ $percent }%)
+# Upload error after all retries. { $fileName } is the file, { $count } the number of attempts.
+send-upload-error-retries =
+    { $count ->
+        [one] Upload failed for { $fileName } after { $count } attempt
+       *[other] Upload failed for { $fileName } after { $count } attempts
+    }
+# Same, for one part of a large file. { $part } is the part number.
+send-upload-error-retries-part =
+    { $count ->
+        [one] Upload failed for { $fileName } after { $count } attempt (part { $part })
+       *[other] Upload failed for { $fileName } after { $count } attempts (part { $part })
+    }
+
+## Encryption key restore and reset errors, printable key backup.
+
+# Error when the entered key does not unlock the backup.
+send-keys-restore-incorrect = Passphrase is incorrect
+# Error when the key backup could not be downloaded.
+send-keys-restore-not-retrieved = Could not retrieve backup from the server.
+# Shown when the key was restored.
+send-keys-restore-complete = ✅ Restore complete
+# Error when the key could not be restored.
+send-keys-restore-failed = ⛔️ Could not restore keys. Please make sure your backup phrase is correct.
+# Error when resetting the key failed. { $error } is the technical reason.
+send-keys-reset-error-failed = Could not reset your encryption key: { $error }
+# Error when the new key could not be saved on this device. { $error } is the technical reason.
+send-keys-reset-error-not-saved = Your encryption key was reset, but it could not be saved on this device ({ $error }). Write down the recovery phrase shown and use it to restore access.
+# Error when the key backup could not be saved. { $error } is the technical reason.
+send-keys-backup-error-not-saved = Could not finish saving your recovery key ({ $error }). Keep the phrase shown and try again.
+# Title of the printable key backup page.
+# "Send" is the product name; do not translate it.
+send-key-pdf-title = Send Secure Key Backup
+# Warning on the printable key backup.
+send-key-pdf-warning = Your encryption key gives you access to your encrypted files.
+# Same warning in the plain-text backup file, with a warning sign.
+send-key-pdf-warning-text = ⚠ IMPORTANT: { send-key-pdf-warning }
+# List item on the printable key backup.
+send-key-pdf-lose = If you lose your key, you will no longer be able to view or upload files in { -send-brand }.
+# List item on the printable key backup.
+send-key-pdf-never-stored = Your key is never stored on our servers and cannot be recovered.
+# List item on the printable key backup.
+send-key-pdf-new-device = When you sign in on a new device or your session ends, you’ll need your key to restore access.
+# Instruction on the printable key backup.
+send-key-pdf-instruction = Fill out and save this form, then store it in a safe place you’ll remember.
+# Heading of the form on the printable key backup.
+# "Send" is the product name; do not translate it.
+send-key-pdf-form-title = Send Encryption Key
+# Field label (shown in capitals). "THUNDERMAIL" is the brand name; keep it.
+send-key-pdf-account-label = THUNDERMAIL ACCOUNT
+# Field label (shown in capitals). "SEND" is the product name; keep it.
+send-key-pdf-key-label = SEND ENCRYPTION KEY
+# Label before the creation date.
+send-key-pdf-generated = Generated
+# Link to the support article.
+send-key-pdf-learn-more = Learn more about encryption keys
+# Same link in the plain-text backup file. { $url } is the address.
+send-key-pdf-learn-more-text = Learn more: { $url }

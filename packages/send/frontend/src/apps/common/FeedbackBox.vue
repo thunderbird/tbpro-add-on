@@ -1,9 +1,13 @@
-<script setup lang="ts"></script>
+<script setup lang="ts">
+import { useL10n } from '@send-frontend/l10n';
+
+const { t } = useL10n();
+</script>
 
 <template>
   <section class="mx-4 mb-4" data-testid="feedback-box">
     <a href="https://support.tb.pro">
-      <p class="text">Need help? Visit Support</p>
+      <p class="text">{{ t('send-feedback-support') }}</p>
     </a>
   </section>
 </template>
