@@ -38,35 +38,69 @@ const isEmpty = (pattern) =>
       : el.expression.type === 'StringLiteral' && el.expression.value === ''
   );
 
+const lineOf = (text, span) => text.slice(0, span.start).split('\n').length;
+
+/** References and emptiness of one message or term (incl. term bodies). */
+function toEntry(entry, at) {
+  const refs = new References();
+  refs.visit(entry);
+  const patterns = [entry.value, ...entry.attributes.map((a) => a.value)];
+  return { at, refs, empty: patterns.some((p) => p && isEmpty(p)) };
+}
+
 /** Parses one locale's files into id → entry, recording parse problems. */
 function collect(locale, files, errors) {
   const entries = new Map();
   for (const [file, text] of Object.entries(files)) {
-    const where = (span) =>
-      `${locale}/${file}:${text.slice(0, span.start).split('\n').length}`;
     for (const entry of parse(text).body) {
+      const at = `${locale}/${file}:${lineOf(text, entry.span)}`;
       if (entry.type === 'Junk') {
         const why = entry.annotations.map((a) => a.message).join('; ');
-        errors.push(`${where(entry.span)}: syntax error: ${why}`);
-        continue;
+        errors.push(`${at}: syntax error: ${why}`);
+      } else if (entry.type === 'Message' || entry.type === 'Term') {
+        const id = (entry.type === 'Term' ? '-' : '') + entry.id.name;
+        if (entries.has(id)) errors.push(`${at}: duplicate id ${id}`);
+        else entries.set(id, toEntry(entry, at));
       }
-      if (entry.type !== 'Message' && entry.type !== 'Term') continue;
-      const id = (entry.type === 'Term' ? '-' : '') + entry.id.name;
-      if (entries.has(id)) {
-        errors.push(`${where(entry.span)}: duplicate id ${id}`);
-        continue;
-      }
-      const refs = new References();
-      if (entry.type === 'Message') refs.visit(entry);
-      const patterns = [entry.value, ...entry.attributes.map((a) => a.value)];
-      entries.set(id, {
-        at: where(entry.span),
-        refs,
-        empty: patterns.some((p) => p && isEmpty(p)),
-      });
     }
   }
   return entries;
+}
+
+// References resolve in the entry's own bundle, so a translation must define
+// the terms and messages it uses.
+function unknownRefs(id, entry, defined, errors) {
+  for (const term of entry.refs.terms) {
+    if (!defined.has(`-${term}`)) {
+      errors.push(`${entry.at}: ${id} references unknown term -${term}`);
+    }
+  }
+  for (const ref of entry.refs.messages) {
+    if (!defined.has(ref)) {
+      errors.push(`${entry.at}: ${id} references unknown message ${ref}`);
+    }
+  }
+}
+
+function compareToSource(id, entry, source, errors, warnings) {
+  if (entry.empty) {
+    warnings.push(`${entry.at}: empty value in ${id} (falls back)`);
+  }
+  for (const name of entry.refs.vars) {
+    if (!source.refs.vars.has(name)) {
+      errors.push(`${entry.at}: ${id} uses $${name}, which ${SOURCE} lacks`);
+    }
+  }
+}
+
+function missingWarning(locale, en, translated) {
+  const missing = [...en.keys()].filter(
+    (id) => !id.startsWith('-') && !translated.has(id)
+  );
+  if (!missing.length) return null;
+  const sample =
+    missing.slice(0, 3).join(', ') + (missing.length > 3 ? ', …' : '');
+  return `${locale}: ${missing.length} ${SOURCE} message(s) missing, shown in English (${sample})`;
 }
 
 /**
@@ -77,51 +111,24 @@ export function check(source, locales = {}) {
   const errors = [];
   const warnings = [];
   const en = collect(SOURCE, source, errors);
-  // References resolve in the entry's own bundle, so a translation must
-  // define the terms and messages it uses.
-  const unknownRefs = (entry, label, defined) => {
-    for (const term of entry.refs.terms) {
-      if (!defined.has(`-${term}`)) {
-        errors.push(`${entry.at}: ${label} unknown term -${term}`);
-      }
-    }
-    for (const id of entry.refs.messages) {
-      if (!defined.has(id))
-        errors.push(`${entry.at}: ${label} unknown message ${id}`);
-    }
-  };
   for (const [id, entry] of en) {
     if (entry.empty) errors.push(`${entry.at}: empty value in ${id}`);
-    unknownRefs(entry, `${id} references`, en);
+    unknownRefs(id, entry, en, errors);
   }
   for (const [locale, files] of Object.entries(locales)) {
     const translated = collect(locale, files, errors);
     for (const [id, entry] of translated) {
-      const source = en.get(id);
-      if (!source) {
+      const sourceEntry = en.get(id);
+      if (sourceEntry) {
+        compareToSource(id, entry, sourceEntry, errors, warnings);
+      } else if (!id.startsWith('-')) {
+        // Translations may define their own terms; stray messages are unused.
         warnings.push(`${entry.at}: ${id} is not in ${SOURCE} (unused)`);
-        continue;
       }
-      if (entry.empty) {
-        warnings.push(`${entry.at}: empty value in ${id} (falls back)`);
-      }
-      for (const name of entry.refs.vars) {
-        if (!source.refs.vars.has(name)) {
-          errors.push(
-            `${entry.at}: ${id} uses $${name}, which ${SOURCE} lacks`
-          );
-        }
-      }
-      unknownRefs(entry, `${id} references`, translated);
+      unknownRefs(id, entry, translated, errors);
     }
-    const missing = [...en.keys()].filter(
-      (id) => !id.startsWith('-') && !translated.has(id)
-    );
-    if (missing.length) {
-      warnings.push(
-        `${locale}: ${missing.length} ${SOURCE} message(s) missing, shown in English (${missing.slice(0, 3).join(', ')}${missing.length > 3 ? ', …' : ''})`
-      );
-    }
+    const missing = missingWarning(locale, en, translated);
+    if (missing) warnings.push(missing);
   }
   return { errors, warnings };
 }

@@ -100,7 +100,9 @@ function readSources(locale) {
 }
 
 export function main() {
-  const locales = [DEFAULT_LOCALE, ...translatedLocales()].sort();
+  const locales = [DEFAULT_LOCALE, ...translatedLocales()].sort((a, b) =>
+    a.localeCompare(b)
+  );
 
   fs.rmSync(OUT_DIR, { recursive: true, force: true });
   for (const locale of locales) {

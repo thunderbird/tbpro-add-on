@@ -34,6 +34,8 @@ jobs:
           repository: thunderbird/thundermail-add-on-l10n
           ref: main
           path: l10n
+          # Full history: the PR body reads the last sync's Source: trailer.
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Check for the sync token
@@ -61,7 +63,9 @@ jobs:
       - name: Lint en-US with the l10n repo's config
         working-directory: l10n
         run: |
-          pip install --quiet -r .github/requirements.txt
+          # Same version the l10n repo pins (0.4.*), hash-locked here.
+          pip install --quiet --only-binary :all: --require-hashes \
+            -r ../add-on/packages/send/frontend/src/l10n/fluent-lint-requirements.txt
           moz-fluent-lint ./en-US --config .github/linter_config.yml
 
       # Links the add-on commits since the en-US on l10n main was last synced

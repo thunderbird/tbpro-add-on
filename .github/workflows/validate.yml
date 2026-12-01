@@ -209,7 +209,8 @@ jobs:
       - name: Fluent lint
         run: |
           python3 -m venv /tmp/fluent-lint
-          /tmp/fluent-lint/bin/pip install --quiet 'moz-fluent-linter==0.4.*'
+          /tmp/fluent-lint/bin/pip install --quiet --only-binary :all: --require-hashes \
+            -r packages/send/frontend/src/l10n/fluent-lint-requirements.txt
           cd packages/send/frontend
           PATH="/tmp/fluent-lint/bin:$PATH" pnpm lint:ftl
 

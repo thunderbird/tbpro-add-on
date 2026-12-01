@@ -18,7 +18,9 @@ export function byLocale(
     const locale = parts[parts.length - 2];
     if (!locale || locale === 'en-US') continue;
     if (only && !only.includes(locale)) continue;
-    (locales[locale] ??= []).push(load);
+    const loaders = locales[locale] ?? [];
+    loaders.push(load);
+    locales[locale] = loaders;
   }
   return locales;
 }

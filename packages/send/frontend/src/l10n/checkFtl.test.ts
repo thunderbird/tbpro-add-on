@@ -27,6 +27,16 @@ describe('check-ftl', () => {
     ]);
   });
 
+  it('checks references inside a translated term', () => {
+    const { errors } = check(
+      { 'send.ftl': '-brand = Send\nlogo = { -brand }' },
+      { de: { 'send.ftl': '-brand = { -missing }\nlogo = { -brand }' } }
+    );
+    expect(errors).toEqual([
+      'de/send.ftl:1: -brand references unknown term -missing',
+    ]);
+  });
+
   it('only warns about messages a translation is missing', () => {
     const { errors, warnings } = check(
       { 'send.ftl': 'a = A\nb = B' },
