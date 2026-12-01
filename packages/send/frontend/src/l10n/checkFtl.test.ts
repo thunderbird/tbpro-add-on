@@ -16,9 +16,9 @@ describe('check-ftl', () => {
     ]);
   });
 
-  it('fails on a translation using a variable or term en-US lacks', () => {
+  it('fails on a translation using a variable en-US lacks or a term it does not define', () => {
     const { errors } = check(
-      { 'send.ftl': 'greeting = Hello { $name }' },
+      { 'send.ftl': '-brand = Send\ngreeting = Hello { $name } { -brand }' },
       { de: { 'send.ftl': 'greeting = Hallo { $user } von { -brand }' } }
     );
     expect(errors).toEqual([

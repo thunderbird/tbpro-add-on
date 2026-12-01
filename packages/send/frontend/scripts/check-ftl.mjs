@@ -75,20 +75,22 @@ export function check(source, locales = {}) {
   const errors = [];
   const warnings = [];
   const en = collect(SOURCE, source, errors);
-  const unknownRefs = (entry, label) => {
+  // References resolve in the entry's own bundle, so a translation must
+  // define the terms and messages it uses.
+  const unknownRefs = (entry, label, defined) => {
     for (const term of entry.refs.terms) {
-      if (!en.has(`-${term}`)) {
+      if (!defined.has(`-${term}`)) {
         errors.push(`${entry.at}: ${label} unknown term -${term}`);
       }
     }
     for (const id of entry.refs.messages) {
-      if (!en.has(id))
+      if (!defined.has(id))
         errors.push(`${entry.at}: ${label} unknown message ${id}`);
     }
   };
   for (const [id, entry] of en) {
     if (entry.empty) errors.push(`${entry.at}: empty value in ${id}`);
-    unknownRefs(entry, `${id} references`);
+    unknownRefs(entry, `${id} references`, en);
   }
   for (const [locale, files] of Object.entries(locales)) {
     const translated = collect(locale, files, errors);
@@ -108,7 +110,7 @@ export function check(source, locales = {}) {
           );
         }
       }
-      unknownRefs(entry, `${id} references`);
+      unknownRefs(entry, `${id} references`, translated);
     }
     const missing = [...en.keys()].filter(
       (id) => !id.startsWith('-') && !translated.has(id)
