@@ -279,9 +279,9 @@ describe('registerTokens', () => {
     ).toBe('7d');
     expect(
       convertMillisecondsToMinutes(JWT_EXPIRY_IN_MILLISECONDS).stringified
-    ).toBe('60m');
+    ).toBe('5m');
     expect(JWT_REFRESH_TOKEN_EXPIRY_IN_SECONDS).toBe(7 * 24 * 60 * 60);
-    expect(JWT_EXPIRY_IN_SECONDS).toBe(60 * 60);
+    expect(JWT_EXPIRY_IN_SECONDS).toBe(5 * 60);
 
     expect(mockRes.cookie).toHaveBeenCalledTimes(2);
     expect(mockRes.cookie).toHaveBeenNthCalledWith(

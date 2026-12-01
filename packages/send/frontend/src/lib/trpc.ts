@@ -80,7 +80,36 @@ export async function fetchWithLogoutCheck(
       console.error('Forced-logout handling failed:', error);
     }
   }
+
+  // The Keycloak session is live but the account has no active subscription:
+  // let the auth store send the user to Accounts.
+  if (res.headers?.get?.('x-subscription-required')) {
+    try {
+      (await getAuthStore()).handleSubscriptionRequired();
+    } catch (error) {
+      console.error('Subscription-required handling failed:', error);
+    }
+  }
   return res;
+}
+
+/**
+ * Ask the backend to renew its short-lived session cookie. The backend only
+ * does so for a live, subscribed Keycloak session, so the access token is
+ * presented alongside the refresh cookie.
+ */
+export async function refreshSessionCookie(): Promise<void> {
+  const headers = new Headers();
+  try {
+    const { useAuthStore } = await import('@send-frontend/stores/auth-store');
+    const token = await useAuthStore().getAccessToken();
+    if (token) {
+      headers.set('Authorization', `Bearer ${token}`);
+    }
+  } catch {
+    // No token available: password-login accounts refresh by cookie alone.
+  }
+  await fetch(refreshUrl, { credentials: 'include', headers });
 }
 
 // HTTP only. The router has no subscriptions, so there is no WebSocket link:
@@ -105,9 +134,7 @@ export const trpc: TRPCClient<AppRouter> = createTRPCClient<AppRouter>({
           }
 
           // Retry up to 3 times
-          fetch(refreshUrl, {
-            credentials: 'include',
-          })
+          refreshSessionCookie()
             .then(() => {
               console.info('revalidated token');
             })

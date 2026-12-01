@@ -9,23 +9,29 @@ import {
   ApiConnection,
   buildApiUrl,
   parseRetryAfterMs,
+  renewSessionCookie,
 } from '@send-frontend/lib/api';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 // Stub the auth store so api.call's dynamic imports (getAccessToken and the
 // x-logout handler) don't pull in pinia/oidc at test time.
-const { mockGetAccessToken, mockRecover, mockRefreshToken } = vi.hoisted(
-  () => ({
-    mockGetAccessToken: vi.fn<() => Promise<string | null>>(async () => null),
-    mockRecover: vi.fn<() => Promise<boolean>>(async () => false),
-    mockRefreshToken: vi.fn<() => Promise<string | null>>(async () => null),
-  })
-);
+const {
+  mockGetAccessToken,
+  mockRecover,
+  mockRefreshToken,
+  mockSubscriptionRequired,
+} = vi.hoisted(() => ({
+  mockGetAccessToken: vi.fn<() => Promise<string | null>>(async () => null),
+  mockRecover: vi.fn<() => Promise<boolean>>(async () => false),
+  mockRefreshToken: vi.fn<() => Promise<string | null>>(async () => null),
+  mockSubscriptionRequired: vi.fn(),
+}));
 vi.mock('@send-frontend/stores/auth-store', () => ({
   useAuthStore: () => ({
     getAccessToken: mockGetAccessToken,
     recoverOrForceLogout: mockRecover,
     refreshToken: mockRefreshToken,
+    handleSubscriptionRequired: mockSubscriptionRequired,
   }),
 }));
 
@@ -482,6 +488,137 @@ describe('ApiConnection.call — x-logout session recovery (#960/#974)', () => {
 
     expect(mockRecover).not.toHaveBeenCalled();
     expect(result).toEqual({ ok: true });
+  });
+});
+
+describe('ApiConnection.call — session cookie renewal and subscription gate (thunderbird-accounts#1443)', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    mockGetAccessToken.mockReset().mockResolvedValue(null);
+    mockRefreshToken.mockReset().mockResolvedValue(null);
+    mockSubscriptionRequired.mockReset();
+  });
+
+  it('presents the fresh OIDC token to auth/refresh before retrying a 401', async () => {
+    mockGetAccessToken.mockResolvedValueOnce('stale');
+    mockRefreshToken.mockResolvedValueOnce('fresh');
+
+    const calls: { url: string; init: RequestInit }[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init: RequestInit) => {
+        calls.push({ url, init });
+        const first = calls.length === 1;
+        return {
+          ok: !first,
+          status: first ? 401 : 200,
+          headers: { get: () => null },
+          json: async () => ({ ok: true }),
+        } as unknown as Response;
+      })
+    );
+
+    const api = new ApiConnection(SERVER);
+    const result = await api.call('uploads', {}, 'POST');
+
+    expect(calls.map((c) => c.url)).toEqual([
+      `${SERVER}/api/uploads`,
+      `${SERVER}/api/auth/refresh`,
+      `${SERVER}/api/uploads`,
+    ]);
+    expect(calls[1].init).toMatchObject({
+      credentials: 'include',
+      headers: { Authorization: 'Bearer fresh' },
+    });
+    expect(
+      (calls[2].init.headers as Record<string, string>)['Authorization']
+    ).toBe('Bearer fresh');
+    expect(result).toEqual({ ok: true });
+  });
+
+  it('shares one auth/refresh call between requests whose cookie expired together', async () => {
+    const refreshUrl = `${SERVER}/api/auth/refresh`;
+    let release: () => void = () => {};
+    const fetchFn = vi.fn(
+      () =>
+        new Promise<Response>((resolve) => {
+          release = () => resolve({} as Response);
+        })
+    );
+    vi.stubGlobal('fetch', fetchFn);
+
+    // A multipart upload: several parts are refused in the same moment.
+    const burst = [1, 2, 3].map(() => renewSessionCookie(refreshUrl, 'fresh'));
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+    expect(fetchFn).toHaveBeenCalledWith(
+      refreshUrl,
+      expect.objectContaining({
+        credentials: 'include',
+        headers: { Authorization: 'Bearer fresh' },
+      })
+    );
+
+    release();
+    await Promise.all(burst);
+
+    // A later expiry starts a new renewal rather than reusing the settled one.
+    const later = renewSessionCookie(refreshUrl, 'fresher');
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+    release();
+    await later;
+  });
+
+  it('treats a failed renewal as best-effort', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.reject(new Error('offline')))
+    );
+
+    await expect(
+      renewSessionCookie(`${SERVER}/api/auth/refresh`, 'fresh')
+    ).resolves.toBeUndefined();
+  });
+
+  it('hands over to the auth store when the backend flags x-subscription-required', async () => {
+    mockGetAccessToken.mockResolvedValueOnce('token');
+    const fetchFn = mockFetch(
+      () =>
+        ({
+          ok: false,
+          status: 403,
+          statusText: 'Forbidden',
+          headers: {
+            get: (k: string) => (k === 'x-subscription-required' ? '1' : null),
+          },
+          text: async () => '{"error":"subscription_required"}',
+        }) as unknown as Response
+    );
+
+    const api = new ApiConnection(SERVER);
+    const result = await api.call('uploads', {}, 'POST');
+
+    expect(mockSubscriptionRequired).toHaveBeenCalledTimes(1);
+    expect(fetchFn).toHaveBeenCalledTimes(1); // a 403 is not retried
+    expect(result).toBeNull();
+  });
+
+  it('does not involve the subscription handler on an ordinary 403', async () => {
+    mockFetch(
+      () =>
+        ({
+          ok: false,
+          status: 403,
+          statusText: 'Forbidden',
+          headers: { get: () => null },
+          text: async () => '{}',
+        }) as unknown as Response
+    );
+
+    const api = new ApiConnection(SERVER);
+    await api.call('uploads', {}, 'POST');
+
+    expect(mockSubscriptionRequired).not.toHaveBeenCalled();
   });
 });
 

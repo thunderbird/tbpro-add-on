@@ -20,6 +20,8 @@ import {
   useSendConfig,
 } from '@send-frontend/composables/useSendConfig';
 import { restoreKeysUsingLocalStorage } from '@send-frontend/lib/keychain';
+import { ACCOUNTS_URL } from '@send-frontend/apps/common/constants';
+import { goToSubscribe } from '@send-frontend/lib/subscriptionRequired';
 import {
   useApiStore,
   useConfigStore,
@@ -375,6 +377,14 @@ if (typeof window !== 'undefined') {
   window.addEventListener('tbpro:force-logout', () => {
     router.replace('/login').catch(() => {
       /* already navigating / not in a routable context */
+    });
+  });
+
+  // The backend refused the user for lack of an active subscription
+  // (x-subscription-required). Send them to Accounts to subscribe.
+  window.addEventListener('tbpro:subscription-required', () => {
+    goToSubscribe(ACCOUNTS_URL).catch((error) => {
+      console.error('Could not open the subscribe page:', error);
     });
   });
 }
