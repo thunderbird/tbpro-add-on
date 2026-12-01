@@ -2,7 +2,7 @@
 # We use these to add contitional build differences.
 ARG BUILD_ENV=production
 
-FROM node:22.14.0 AS base
+FROM node:22.23.5 AS base
 
 # Update packages
 RUN apt update -y && apt upgrade -y
@@ -26,10 +26,10 @@ FROM base AS build_lockfile_development
 ONBUILD RUN echo "Don't add pnpm-lock.yaml"
 
 FROM build_lockfile_${BUILD_ENV} AS build_app
-RUN npm install -g pnpm@10
 # Create workspace config to allow build scripts (pnpm 9+ security requirement).
 # Without this, pnpm blocks postinstall scripts for prisma, sentry, etc.
-RUN printf 'packages:\n  - "."\nonlyBuiltDependencies:\n  - "@prisma/client"\n  - "@prisma/engines"\n  - "@scarf/scarf"\n  - "@sentry/cli"\n  - "@sentry/profiling-node"\n  - prisma\n' > pnpm-workspace.yaml
+RUN npm install -g --ignore-scripts pnpm@10.34.9 && \
+    printf 'packages:\n  - "."\nonlyBuiltDependencies:\n  - "@prisma/client"\n  - "@prisma/engines"\n  - "@scarf/scarf"\n  - "@sentry/cli"\n  - "@sentry/profiling-node"\n  - prisma\n' > pnpm-workspace.yaml
 # prisma must be present before install: prisma's postinstall runs `prisma generate`
 ADD prisma ./prisma
 # Use --no-lockfile: the pnpm-lock.yaml (whether from pnpm deploy or the workspace root)
