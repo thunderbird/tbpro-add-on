@@ -1,6 +1,6 @@
 {
   "name": "send-frontend",
-  "version": "8.0.26",
+  "version": "8.0.27",
   "private": false,
   "type": "module",
   "scripts": {
