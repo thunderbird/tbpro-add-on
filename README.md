@@ -107,6 +107,14 @@ reach for it only when you mean to.) To test the add-on the way Thunderbird ship
 built-in system add-on inside a local Thunderbird build — see
 [the add-on README](./packages/addon/README.md#testing-as-the-built-in--system-add-on-local-comm-central-build).
 
+## Contributing user-facing strings
+
+All user-visible text is Fluent (`.ftl`); English lives in
+`packages/send/frontend/src/l10n/locales/en-US/` and translations arrive through a git submodule
+(optional for development: clone with `--recurse-submodules`, or run `git submodule update --init`, to
+see them). Read [docs/l10n-string-authoring.md](./docs/l10n-string-authoring.md) before adding or
+changing a string, and run `pnpm lint:ftl` in `packages/send/frontend`.
+
 ## Pre-commit hooks
 
 We use `lint-staged` + `husky` to run prettier and eslint on staged files.
@@ -166,6 +174,9 @@ login screen uses, and what the E2E tests run on.
 Every time you merge to the `main` branch, a new version of the application is automatically deployed to our staging environments. This is done through GitHub Actions and you can see the workflow [here](./.github/workflows/merge.yml). To ensure that our deployments are consistent, you have to bump the version of the packages you changed in their respective `package.json` files. In the case of the addon, you also need to update the version in `packages/addon/public/manifest.json` file to match the version set on `package.json`.
 
 ## Releasing a new version to production
+
+Before you start, work through [docs/release-checklist.md](./docs/release-checklist.md) (bumping the
+translations pin).
 
 After validating that the changes work as expected on staging, run the
 [`create-release`](./.github/workflows/create-release.yml) workflow from the Actions tab. It takes

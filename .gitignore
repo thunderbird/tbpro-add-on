@@ -50,7 +50,7 @@ packages/**/pnpm-lock.yaml
 # This helps the cache to build faster, we'll disable it until we can test it properly on CI
 .nx/workspace-data
 
-# Generated from packages/send/frontend/src/l10n/locales/*/addon.ftl
+# Generated from en-US/addon.ftl and the translations submodule's */addon.ftl
 packages/addon/public/_locales/
 # Pseudo-locale generated from en-US by the frontend's `pnpm dev` and tests
 packages/send/frontend/src/l10n/locales/en-XA/

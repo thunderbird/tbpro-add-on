@@ -1,5 +1,6 @@
-# Thundermail / Send — Deutsch. Handgeschriebener Ausschnitt für den
-# End-to-End-Nachweis (Woche 1); wird später von Pontoon ersetzt.
+# Test fixture: frozen copy of the hand-written German seeded into
+# thundermail-add-on-l10n (#1090). Unit tests only; the shipped German comes
+# from the translations submodule.
 
 -send-brand = Thunderbird Send
 -thundermail-brand = Thundermail

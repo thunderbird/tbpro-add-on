@@ -68,10 +68,10 @@ this repo ◀──(git submodule, manually pinned per release)── l10n repo
 
 ### File layout
 
-- English source (this repo): `packages/send/frontend/src/locales/en-US/{addon,send}.ftl`
+- English source (this repo): `packages/send/frontend/src/l10n/locales/en-US/{addon,send}.ftl`
   - `addon.ftl`: add-on shell (app menu, experiment strings) + the manifest-source messages (name, description, cloud-file name) and brand terms.
   - `send.ftl`: shared Send UI. May split by area (`send-upload.ftl`, …) if parallel migration batches cause merge conflicts.
-- Translations (submodule): `packages/send/frontend/src/l10n/<locale>/{addon,send}.ftl` — inside the frontend package so the web Docker image (`dockerfiles/Dockerfile-frontend` copies only `packages/send/frontend`) gets it with no change. Locale folders use hyphenated BCP-47 (`de`, `pt-BR`); the add-on's `_locales` folders are generated with underscores at build time. **Until the submodule lands (#1090), the hand-written `de/` on the phase-1 PRs lives at this path as proof-of-pipeline data**; #1090 moves it to the l10n repo as a reviewed German seed and deletes it here. The sync bot pushes `en-US/**` only.
+- Translations (submodule, #1090): `packages/send/frontend/src/l10n/locales/translations/` → `thundermail-add-on-l10n`, read as `<locale>/{addon,send}.ftl` — inside the frontend package so the web Docker image (`deploy.dockerfile` copies `packages/send/frontend/src`) gets it with no change. A submodule cannot share a directory with tracked files, and `en-US` (source of truth) plus the generated `en-XA` stay in this repo beside it, hence the `translations/` subfolder; the l10n repo's own `en-US/` is ignored by the loader. Locale folders use hyphenated BCP-47 (`de`, `pt-BR`); the add-on's `_locales` folders are generated with underscores at build time. The hand-written German that proved the pipeline moved to the l10n repo as its reviewed `de` seed in #1090; a frozen copy stays in `src/l10n/test-fixtures/de/` for unit tests only. The sync bot pushes `en-US/**` only. Authoring rules: [`../l10n-string-authoring.md`](../l10n-string-authoring.md).
 - The submodule's `.github/` is never copied into build output (VPN learned this the hard way: Firefox treats it as a broken locale).
 
 ### Runtime design

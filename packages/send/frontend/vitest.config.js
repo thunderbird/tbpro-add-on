@@ -1,6 +1,7 @@
 import vue from '@vitejs/plugin-vue';
 import path from 'path';
 import { defineConfig } from 'vite';
+import { configDefaults } from 'vitest/config';
 import { sharedViteConfig } from './sharedViteConfig';
 import viteConfig from './vite.config';
 
@@ -14,6 +15,7 @@ export default defineConfig({
   },
   test: {
     include: ['**/*.test.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'],
+    exclude: [...configDefaults.exclude, 'src/l10n/locales/translations/**'],
     environment: 'happy-dom',
     setupFiles: ['./src/test/setup/webcrypto.js'],
     // Writes the gitignored en-XA pseudo-locale the l10n tests load.

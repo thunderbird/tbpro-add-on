@@ -1,0 +1,99 @@
+# Writing user-facing strings (Fluent)
+
+Every string a user can see in the Send web app or the Thundermail add-on is a
+[Fluent](https://projectfluent.org/fluent/guide/) message. Design and rationale:
+[design/thundermail-l10n-investigation.md](design/thundermail-l10n-investigation.md).
+
+## Where strings live
+
+| Path (under `packages/send/frontend/src/l10n/`) | What |
+|---|---|
+| `locales/en-US/send.ftl` | Send UI (web app and add-on pages). **The English source of truth: edit here.** |
+| `locales/en-US/addon.ftl` | Add-on shell: app menu, manifest strings (`addon-*` → `_locales/*/messages.json`). |
+| `locales/translations/` | Git submodule → [thundermail-add-on-l10n](https://github.com/thunderbird/thundermail-add-on-l10n). Translations, written by Pontoon. **Never edit here.** Its `en-US/` is a bot-synced copy and is ignored at runtime. |
+| `locales/en-XA/` | Pseudo-locale generated from en-US (gitignored). |
+
+Code calls `t('send-upload-title')` (or `tAround` for a sentence with markup in
+the middle) from `@send-frontend/l10n`. A message missing from a locale falls
+back to English per message; an empty value counts as missing.
+
+After a merge to `main` touching `en-US/`, the `l10n-sync-en-us` workflow opens
+or updates a PR on the l10n repo; Pontoon picks the strings up from there.
+
+## Rules for a message
+
+```ftl
+# Button that copies the share link for { $fileName } to the clipboard.
+send-share-copy-link = Copy link for { $fileName }
+```
+
+- **ID:** `send-<area>-<meaning>` (add-on shell: `addon-<area>-<meaning>`),
+  kebab-case, at least 6 characters. Name what it *means*, not where it sits.
+- **The ID changes when the meaning changes.** Rewording in place keeps every
+  translation of the old meaning live. Fix typos in place; anything a
+  translator would translate differently gets a new ID (or `-v2`). Lint cannot
+  catch this; reviewers do.
+- **Translator comment required** on every message: where it appears, what it
+  does, and what each placeable holds.
+- **Placeables** have meaningful camelCase names (`{ $fileName }`, `{ $count }`),
+  never `{ $a }`. A translation may only use variables the English has.
+- **Brand terms** are never typed out: `{ -send-brand }` (Thunderbird Send),
+  `{ -thundermail-brand }`, `{ -thunderbird-brand }`. They are defined once in
+  `send.ftl` and never translated.
+- **Plurals** select on `$count` and always end with a `*[other]` default:
+
+  ```ftl
+  send-upload-progress =
+      { $count ->
+          [one] Uploading { $count } file…
+         *[other] Uploading { $count } files…
+      }
+  ```
+
+- **`aria-label`, `title`, `placeholder`, `alt`** are attributes of the message
+  they belong to, not separate messages:
+
+  ```ftl
+  # Search box above the file list.
+  send-files-search = Search
+      .placeholder = Search files
+      .aria-label = Search your files
+  ```
+
+- **Typography** (enforced by `moz-fluent-lint`, same rules as the l10n repo):
+  `’` not `'` in apostrophes, `‘…’` and `“…”` not ASCII quotes, `…` not `...`,
+  and a blank line after every `##` group comment. Literal brand names in
+  English text (Thunderbird, Thundermail, Mozilla) must be terms instead.
+- No test-only messages or `{ "" }` values in `en-US/`: they would be synced to
+  translators. Put fixtures in the test file.
+
+## Checking your strings
+
+```sh
+cd packages/send/frontend
+pip install 'moz-fluent-linter==0.4.*'   # once, puts moz-fluent-lint on PATH
+pnpm lint:ftl
+```
+
+`lint:ftl` runs `scripts/check-ftl.mjs` (syntax, empty values, duplicate IDs,
+unknown terms/messages; translations: variables or terms en-US lacks are errors,
+missing IDs are warnings) and then `moz-fluent-lint` with the vendored
+`src/l10n/linter_config.yml`. CI runs both in `validate.yml`.
+
+**Pseudo-locale:** `pnpm dev` generates `en-XA` (accented, ~35 % longer,
+bracketed). Open any dev page with `?locale=en-XA`: English that is still
+hard-coded stands out, and so does clipped layout. The e2e spec
+`packages/send/e2e/tests/dev/l10n-pseudo.spec.ts` does the same automatically
+(denylisted English words, horizontal overflow). `?locale=` works in dev and
+test builds only, and `?locale=` with no value clears it.
+
+## Translations in this repo
+
+The submodule is optional for development: without it (`git clone` without
+`--recurse-submodules`) the app, the unit tests and e2e run English-only. To see
+the translations, run `git submodule update --init`. Unit tests use a frozen
+German in `src/l10n/test-fixtures/de/`, not the submodule.
+
+The pin is bumped by hand once per release (see
+[release-checklist.md](release-checklist.md)); production builds fail when the
+submodule is missing, and CI warns when the pin trails the l10n repo's `main`.

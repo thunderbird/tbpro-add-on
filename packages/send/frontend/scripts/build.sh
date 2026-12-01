@@ -23,6 +23,8 @@ if [ "$NODE_ENV" = "production" ]; then
     ### id: vite's publicDir copies public/manifest.json into dist-web as well,
     ### so skipping it here would change the deployed bundle's contents.
     bun run scripts/set-id.ts
+    ### Production ships translations; dev builds run English-only without them.
+    "$(dirname "$0")/l10n-build-guard.sh" require || exit 1
 else
     echo 'Starting development build 🐣'
 fi
@@ -51,6 +53,7 @@ if ! vite build --config vite.config.js; then
     echo "ERROR: web app build failed" >&2
     exit 1
 fi
+"$(dirname "$0")/l10n-build-guard.sh" dist dist-web || exit 1
 echo 'Web app build complete 🎉'
 
 if [ "$TARGET" = "web" ]; then

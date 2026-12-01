@@ -19,6 +19,7 @@ import {
   tAround,
 } from './index';
 import { requestedLocales } from './negotiate';
+import { byLocale } from './sources';
 
 describe('negotiate', () => {
   it('always ends the chain with en-US', () => {
@@ -37,6 +38,19 @@ describe('negotiate', () => {
 
   it('lists available locales sorted', () => {
     expect([...AVAILABLE_LOCALES]).toEqual([...AVAILABLE_LOCALES].sort());
+  });
+});
+
+describe('byLocale', () => {
+  it("ignores the l10n repo's en-US so this repo's copy always wins", () => {
+    const load = () => Promise.resolve('');
+    const locales = byLocale({
+      './locales/translations/en-US/send.ftl': load,
+      './locales/translations/de/send.ftl': load,
+      './locales/translations/de/addon.ftl': load,
+    });
+    expect(Object.keys(locales)).toEqual(['de']);
+    expect(locales.de).toHaveLength(2);
   });
 });
 

@@ -1,4 +1,5 @@
 import { negotiateLanguages } from '@fluent/langneg';
+import { LAZY_LOADERS } from './sources';
 
 export const DEFAULT_LOCALE = 'en-US';
 
@@ -8,10 +9,14 @@ const PSEUDO_ENABLED = Boolean(
   import.meta.env.DEV || import.meta.env.VITE_TESTING
 );
 
-/** Locales with `.ftl` files under `./locales`. Keep sorted. */
-export const AVAILABLE_LOCALES: readonly string[] = PSEUDO_ENABLED
-  ? ['de', 'en-US', PSEUDO_LOCALE]
-  : ['de', 'en-US'];
+/** en-US plus every locale whose files the build found, sorted. */
+export function availableLocales(lazy: readonly string[]): string[] {
+  return [...new Set([DEFAULT_LOCALE, ...lazy])].sort();
+}
+
+export const AVAILABLE_LOCALES: readonly string[] = availableLocales(
+  Object.keys(LAZY_LOADERS)
+);
 
 /**
  * Thunderbird reports `ja-JP-mac` for its macOS Japanese build; Fluent and

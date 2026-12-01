@@ -1,0 +1,38 @@
+import { describe, expect, it } from 'vitest';
+import { check } from '../../scripts/check-ftl.mjs';
+
+const source = {
+  'send.ftl': [
+    '-brand = Send',
+    'greeting = Hello { $name } from { -brand }',
+    'empty = { "" }',
+  ].join('\n'),
+};
+
+describe('check-ftl', () => {
+  it('fails on an empty en-US message', () => {
+    expect(check(source).errors).toEqual([
+      'en-US/send.ftl:3: empty value in empty',
+    ]);
+  });
+
+  it('fails on a translation using a variable or term en-US lacks', () => {
+    const { errors } = check(
+      { 'send.ftl': 'greeting = Hello { $name }' },
+      { de: { 'send.ftl': 'greeting = Hallo { $user } von { -brand }' } }
+    );
+    expect(errors).toEqual([
+      'de/send.ftl:1: greeting uses $user, which en-US lacks',
+      'de/send.ftl:1: greeting references unknown term -brand',
+    ]);
+  });
+
+  it('only warns about messages a translation is missing', () => {
+    const { errors, warnings } = check(
+      { 'send.ftl': 'a = A\nb = B' },
+      { de: { 'send.ftl': 'a = A' } }
+    );
+    expect(errors).toEqual([]);
+    expect(warnings).toHaveLength(1);
+  });
+});
