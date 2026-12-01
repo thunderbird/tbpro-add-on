@@ -37,6 +37,19 @@ describe('check-ftl', () => {
     ]);
   });
 
+  it('lets a translated term take its own parameters', () => {
+    const { errors } = check(
+      { 'send.ftl': '-brand = Send\nlogo = { -brand }' },
+      {
+        de: {
+          'send.ftl':
+            '-brand = { $case ->\n    [gen] Sends\n   *[nom] Send\n  }\nlogo = { -brand(case: "gen") }',
+        },
+      }
+    );
+    expect(errors).toEqual([]);
+  });
+
   it('only warns about messages a translation is missing', () => {
     const { errors, warnings } = check(
       { 'send.ftl': 'a = A\nb = B' },

@@ -96,6 +96,9 @@ function compareToSource(id, entry, source, errors, warnings) {
   if (entry.empty) {
     warnings.push(`${entry.at}: empty value in ${id} (falls back)`);
   }
+  // A term sees only the arguments its callers pass (e.g. German `$case`),
+  // never the message's variables, so only messages are compared.
+  if (id.startsWith('-')) return;
   for (const name of entry.refs.vars) {
     if (!source.refs.vars.has(name)) {
       errors.push(`${entry.at}: ${id} uses $${name}, which ${SOURCE} lacks`);
