@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { ProgressTracker } from '@send-frontend/apps/send/stores/status-store';
+import { t } from '@send-frontend/l10n';
 import { decryptStream } from '@send-frontend/lib/ece';
 import {
   _download,
@@ -67,7 +68,7 @@ export async function getBlob(
   );
 
   if (isSuspicious) {
-    throw new Error('File has been reported as suspicious');
+    throw new Error(t('send-download-error-suspicious'));
   }
 
   try {
@@ -80,7 +81,7 @@ export async function getBlob(
     }
 
     progressTracker.setUploadSize(size);
-    progressTracker.setText('Downloading file');
+    progressTracker.setText(t('send-download-progress-downloading'));
 
     const downloadedBlob = await _download({
       url: bucketResponse.url,
@@ -144,13 +145,13 @@ export async function sendBlob(
     onUploadId?.(id);
 
     progressTracker.setProcessStage('encrypting');
-    progressTracker.setText('Encrypting file');
+    progressTracker.setText(t('send-upload-progress-encrypting'));
     const encrypted = await encrypt(stream, aesKey);
 
     // Don't reset progress to 0 - maintain the encryption progress
     // and continue from where we left off for upload
     progressTracker.setProcessStage('uploading');
-    progressTracker.setText('Uploading file');
+    progressTracker.setText(t('send-upload-progress-uploading'));
 
     // Create a ReadableStream from the Uint8Array
     const readableStream = new ReadableStream({

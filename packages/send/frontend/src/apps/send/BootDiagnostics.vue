@@ -46,7 +46,12 @@ const { t } = useL10n();
 
 type StepId = BootStepId | 'app';
 type StepStatus = 'pending' | 'running' | BootStepOutcome;
-type Step = { id: StepId; label: string; status: StepStatus; detail: string };
+type Step = {
+  id: StepId;
+  labelId: string;
+  status: StepStatus;
+  detail: string;
+};
 
 const STATUS_MARKS: Record<StepStatus, string> = {
   pending: '○',
@@ -57,9 +62,9 @@ const STATUS_MARKS: Record<StepStatus, string> = {
 };
 
 const steps = reactive<Step[]>(
-  BOOT_STEPS.map(({ id, label }) => ({
+  BOOT_STEPS.map(({ id, labelId }) => ({
     id,
-    label,
+    labelId,
     status: 'pending',
     detail: '',
   }))
@@ -162,12 +167,12 @@ onMounted(runDiagnostics);
       v-if="!failure"
       class="spinner"
       role="status"
-      aria-label="Starting Thunderbird Send"
+      :aria-label="t('send-boot-starting')"
       data-testid="boot-spinner"
     ></div>
 
     <template v-else>
-      <p class="heading">Startup check failed</p>
+      <p class="heading">{{ t('send-boot-failed-heading') }}</p>
       <ol class="steps" data-testid="boot-steps">
         <li
           v-for="step in steps"
@@ -179,7 +184,7 @@ onMounted(runDiagnostics);
           <span class="mark" aria-hidden="true">
             {{ STATUS_MARKS[step.status] }}
           </span>
-          <span>{{ step.label }}</span>
+          <span>{{ t(step.labelId) }}</span>
           <span
             v-if="step.detail"
             class="detail"
@@ -205,7 +210,7 @@ onMounted(runDiagnostics);
             :disabled="starting"
             @click="handOffToApp"
           >
-            Continue anyway
+            {{ t('send-boot-continue') }}
           </button>
         </div>
       </div>

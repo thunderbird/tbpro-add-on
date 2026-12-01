@@ -1,7 +1,16 @@
+import { resetL10n, setLocale } from '@send-frontend/l10n';
 import { getByTestId } from '@send-frontend/lib/testUtils';
 import { mount } from '@vue/test-utils';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ref } from 'vue';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from 'vitest';
+import { nextTick, ref } from 'vue';
 import CompatibilityBanner from './CompatibilityBanner.vue';
 
 const { query, config } = vi.hoisted(() => ({
@@ -140,6 +149,25 @@ describe('CompatibilityBanner', () => {
     expect(wrapper.find(getByTestId('testing-banner')).exists()).toBe(false);
     expect(wrapper.find(getByTestId('prompt-update-banner')).exists()).toBe(
       true
+    );
+  });
+
+  it('renders the banners in German', async () => {
+    resetL10n();
+    onTestFinished(resetL10n);
+    config.isProd = false;
+    query.data = gate('banner', null);
+    const wrapper = mount(CompatibilityBanner);
+    expect(wrapper.find(getByTestId('testing-banner')).text()).toContain(
+      'You are using a testing version of Thunderbird Send.'
+    );
+    await setLocale(['de']);
+    await nextTick();
+    expect(wrapper.find(getByTestId('testing-banner')).text()).toContain(
+      'Sie verwenden eine Testversion von Thunderbird Send.'
+    );
+    expect(wrapper.find(getByTestId('prompt-update-message')).text()).toBe(
+      'Eine neue Version von Send ist verfügbar. Laden Sie die Seite neu, um sie zu erhalten.'
     );
   });
 });

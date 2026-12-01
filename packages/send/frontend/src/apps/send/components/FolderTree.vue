@@ -6,12 +6,14 @@ import {
   computeMultipartFile,
   handleMultipartDownload,
 } from '@send-frontend/lib/folderView';
+import { useL10n } from '@send-frontend/l10n';
 import { useApiStore, useKeychainStore } from '@send-frontend/stores';
 import { computed, ref } from 'vue';
 import { useModal, useModalSlot } from 'vue-final-modal';
 import { FolderResponse, Item } from '../stores/folder-store.types';
 import DownloadInfo from '../views/DownloadInfo.vue';
 import DownloadConfirmation from './DownloadConfirmation.vue';
+const { t } = useL10n();
 const folderStore = useFolderStore();
 const statusStore = useStatusStore();
 const { api } = useApiStore();
@@ -98,8 +100,7 @@ async function setDownload(item: Item) {
 
   <div v-if="!folder?.items?.length">
     <p data-testid="not_found">
-      This link is no longer active. Please reach out to the sender for a new
-      download link.
+      {{ t('send-download-link-inactive') }}
     </p>
   </div>
 </template>

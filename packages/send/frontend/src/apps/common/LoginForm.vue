@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useL10n } from '@send-frontend/l10n';
 import { trpc } from '@send-frontend/lib/trpc';
 import { validatePassword } from '@send-frontend/lib/validations';
 import useApiStore from '@send-frontend/stores/api-store';
@@ -12,6 +13,7 @@ const { onSuccess } = defineProps<{
   onSuccess: () => Promise<void>;
 }>();
 
+const { t } = useL10n();
 const email = ref('');
 const password = ref('');
 const emailError = ref('');
@@ -65,13 +67,12 @@ const handleSubmit = async () => {
   passwordError.value = '';
 
   if (!validateEmail(email.value)) {
-    emailError.value = 'Please enter a valid email address';
+    emailError.value = t('send-login-error-email');
     return;
   }
 
   if (!validatePassword(password.value)) {
-    passwordError.value =
-      'Password must be at least 12 characters long and contain at least one number and one special character';
+    passwordError.value = t('send-login-error-password');
     return;
   }
 
@@ -82,7 +83,7 @@ const handleSubmit = async () => {
 <template>
   <form @submit.prevent="handleSubmit">
     <div class="form-group">
-      <label for="email">Email</label>
+      <label for="email">{{ t('send-login-email-label') }}</label>
       <input
         id="email"
         v-model="email"
@@ -95,7 +96,7 @@ const handleSubmit = async () => {
     </div>
 
     <div class="form-group">
-      <label for="password">Password</label>
+      <label for="password">{{ t('send-login-password-label') }}</label>
       <input
         id="password"
         v-model="password"
@@ -115,7 +116,7 @@ const handleSubmit = async () => {
       type="submit"
       :disabled="!isValid"
     >
-      Login
+      {{ t('send-login-button') }}
     </button>
   </form>
 </template>

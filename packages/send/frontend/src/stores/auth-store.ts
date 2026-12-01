@@ -1,6 +1,7 @@
 // stores/auth-store.js
 
 import config from '@send-frontend/config';
+import { t } from '@send-frontend/l10n';
 import { useApiStore, useConfigStore } from '@send-frontend/stores';
 import { User, UserManager, UserManagerSettings } from 'oidc-client-ts';
 import { defineStore } from 'pinia';
@@ -364,7 +365,7 @@ export const useAuthStore = defineStore('auth', () => {
         isLoggedIn.value = true;
         return response.user;
       } else {
-        throw new Error('Backend authentication failed');
+        throw new Error(t('send-auth-error-backend'));
       }
     } catch (error) {
       console.error('OIDC callback handling failed:', error);
@@ -624,7 +625,7 @@ export const useAuthStore = defineStore('auth', () => {
     } | null>((resolve, reject) => {
       const timeout = setTimeout(() => {
         window.removeEventListener('message', handler);
-        reject(new Error('Timed out waiting for pending addon token'));
+        reject(new Error(t('send-auth-error-addon-token-timeout')));
       }, 5000);
 
       function handler(e: MessageEvent) {
@@ -648,7 +649,7 @@ export const useAuthStore = defineStore('auth', () => {
     if (!tokenSet?.refresh_token) {
       // This happens if the page is opened directly (not via triggerAddonLogin)
       // or if the 5-second timeout fired before the bridge responded.
-      throw new Error('No pending addon token found in storage');
+      throw new Error(t('send-auth-error-no-addon-token'));
     }
 
     let user: User;
@@ -745,7 +746,7 @@ export const useAuthStore = defineStore('auth', () => {
       isLoggedIn.value = true;
       return response.user;
     } else {
-      throw new Error('Backend authentication failed');
+      throw new Error(t('send-auth-error-backend'));
     }
   }
 

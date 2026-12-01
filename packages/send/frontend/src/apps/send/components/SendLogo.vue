@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import { useL10n } from '@send-frontend/l10n';
 import { computed, useId } from 'vue';
 
 export interface SendLogoProps {
   forceDark?: boolean;
 }
+const { t } = useL10n();
 const props = withDefaults(defineProps<SendLogoProps>(), { forceDark: false });
 const dark = computed(() => props.forceDark);
 
@@ -38,7 +40,7 @@ export default {
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
     role="img"
-    aria-label="Send"
+    :aria-label="t('send-logo-label')"
   >
     <g :clip-path="`url(#${clipId})`">
       <mask

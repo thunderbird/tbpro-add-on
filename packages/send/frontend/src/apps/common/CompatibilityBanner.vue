@@ -1,10 +1,12 @@
 <script lang="ts" setup>
 import { useClientGate } from '@send-frontend/composables/useClientGate';
+import { useL10n } from '@send-frontend/l10n';
 import { usePreferredDark } from '@vueuse/core';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useConfigStore } from '../send/stores/config-store';
 import CloseButton from './CloseButton.vue';
 
+const { t } = useL10n();
 const { isProd, isThunderbirdHost } = useConfigStore();
 const prefersDark = usePreferredDark();
 const { gate } = useClientGate();
@@ -16,9 +18,13 @@ const showUpdate = computed(
   () => gate.value.action === 'banner' && !isUpdateDismissed.value
 );
 
-const defaultMessage = isThunderbirdHost
-  ? 'A new version of Send is available. Update Thunderbird and its add-ons to get it.'
-  : 'A new version of Send is available. Reload the page to get it.';
+const defaultMessage = computed(() =>
+  t(
+    isThunderbirdHost
+      ? 'send-gate-update-thunderbird'
+      : 'send-gate-update-reload'
+  )
+);
 
 // Announced by screen readers: a live region only fires for changes inside an
 // element that already exists, so this stays mounted and only its text changes.
@@ -35,7 +41,9 @@ onMounted(() => {
 onBeforeUnmount(() => clearTimeout(announceTimer));
 const announcement = computed(() =>
   canAnnounce.value && showUpdate.value
-    ? `Update available. ${gate.value.message ?? defaultMessage}`
+    ? t('send-gate-update-announcement', {
+        message: gate.value.message ?? defaultMessage.value,
+      })
     : ''
 );
 
@@ -58,9 +66,12 @@ function dismissUpdate() {
   <header v-if="showTesting || showUpdate" data-testid="compatibility-banner">
     <div v-if="showTesting" class="notice" data-testid="testing-banner">
       <p class="testing text-center">
-        You are using a testing version of Thunderbird Send. It may be unstable.
+        {{ t('send-gate-testing') }}
       </p>
-      <CloseButton :close="dismissTesting" aria-label="Dismiss" />
+      <CloseButton
+        :close="dismissTesting"
+        :aria-label="t('send-gate-dismiss')"
+      />
     </div>
 
     <div
@@ -69,13 +80,13 @@ function dismissUpdate() {
       :class="{ dark: prefersDark }"
       data-testid="prompt-update-banner"
     >
-      <p class="title">Update available</p>
+      <p class="title">{{ t('send-gate-update-title') }}</p>
       <p data-testid="prompt-update-message">
         {{ gate.message ?? defaultMessage }}
       </p>
       <CloseButton
         :close="dismissUpdate"
-        aria-label="Dismiss"
+        :aria-label="t('send-gate-dismiss')"
         data-testid="prompt-update-close"
       />
     </div>

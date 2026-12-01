@@ -1,4 +1,4 @@
-import { setLocale } from '@send-frontend/l10n';
+import { setLocale, t } from '@send-frontend/l10n';
 import { closeSentry, initSentry } from '@send-frontend/lib/sentry';
 import {
   isTelemetryAllowed,
@@ -28,6 +28,8 @@ export async function startApp() {
   }
   // The web app follows the browser's language list.
   await setLocale();
+  // index.html's <title> stays as the pre-boot en-US fallback.
+  document.title = t('send-page-title');
   app.use(router);
   setupApp(app, telemetryAllowed);
   mountApp(app, '#app');

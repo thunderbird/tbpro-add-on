@@ -1,9 +1,15 @@
+import { t } from '@send-frontend/l10n';
 import { MAX_FILE_SIZE } from './const';
 import { formatBytes } from './utils';
 
+// Getters, so every read follows the active locale (#1088).
 export const ERROR_MESSAGES = {
-  SIZE_EXCEEDED: `Your upload exceeds the maximum upload size (${formatBytes(MAX_FILE_SIZE)}). Please remove the oversized files and try again.`,
+  get SIZE_EXCEEDED() {
+    return t('send-upload-error-size-exceeded', {
+      max: formatBytes(MAX_FILE_SIZE),
+    });
+  },
+  get STORAGE_LIMIT_EXCEEDED() {
+    return t('send-upload-error-storage-exceeded');
+  },
 };
-
-export const STORAGE_LIMIT_EXCEEDED =
-  'You have exceeded your storage limit. Please remove files to continue uploading. Try re opening this page after freeing up space.';

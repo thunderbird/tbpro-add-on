@@ -70,11 +70,15 @@ const { navLinkPaths } = useNavigation();
     </template>
 
     <template #privacyPolicy>
-      <a :href="PRIVACY_POLICY_URL" target="_blank"> Privacy Policy </a>
+      <a :href="PRIVACY_POLICY_URL" target="_blank">{{
+        t('send-footer-privacy-policy')
+      }}</a>
     </template>
 
     <template #legal>
-      <a :href="TERMS_OF_SERVICE_URL" target="_blank"> Legal </a>
+      <a :href="TERMS_OF_SERVICE_URL" target="_blank">{{
+        t('send-footer-legal')
+      }}</a>
     </template>
   </StandardFooter>
 </template>

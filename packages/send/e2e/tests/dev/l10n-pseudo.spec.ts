@@ -2,10 +2,9 @@
 // stretched, bracketed) and looks for English that never went through Fluent,
 // plus horizontal overflow from the longer strings.
 //
-// Only the words in MIGRATED fail the test; the rest of the denylist is
-// logged as an `untranslated` annotation. Move
-// words into MIGRATED as #1088 migrates them, until the whole list is enforced.
-// "Send" stays logged only: brand terms are never pseudo-localized.
+// Every word in the denylist fails the test except the brand terms in
+// BRAND_TERMS, which are never pseudo-localized and are only logged as an
+// `untranslated` annotation. #1088 batch 4 migrated the last of them.
 //
 // Lives in tests/dev because ?locale= is honoured only by dev-server builds,
 // which is what the e2e stack runs. Registers its own account so it shares no
@@ -39,23 +38,17 @@ const ENGLISH_DENYLIST = [
   "Close",
   "Send",
   "Thank you",
+  "Login",
+  "Register",
+  "Email",
+  "Sign In",
+  "Need help",
+  "Privacy Policy",
+  "Legal",
+  "Page not found",
 ];
-const MIGRATED = [
-  "Log out",
-  "Sign out",
-  "Upload",
-  "Folder",
-  "Create",
-  "Link",
-  "Password",
-  "Download",
-  "Continue",
-  "Copy",
-  "Files",
-  "Settings",
-  "Delete",
-  "Save",
-];
+// Brand terms are never pseudo-localized; everything else is enforced.
+const BRAND_TERMS = ["Send"];
 
 async function expectLocalized(page: Page, label: string) {
   const text = await page.locator("body").innerText();
@@ -67,7 +60,7 @@ async function expectLocalized(page: Page, label: string) {
     });
   }
   expect(
-    english.filter((word) => MIGRATED.includes(word)),
+    english.filter((word) => !BRAND_TERMS.includes(word)),
     `${label}: migrated strings rendered in English`,
   ).toEqual([]);
 
@@ -95,8 +88,18 @@ test.describe("Pseudo-locale", { tag: [PLAYWRIGHT_TAG_DEV_DESKTOP] }, () => {
     page.on("dialog", (dialog) => dialog.accept());
     await page.goto("/send?locale=en-XA");
     await expect(page.locator("html")).toHaveAttribute("lang", "en-XA");
+    await expect(registerButton).toBeVisible();
+    await expectLocalized(page, "login form");
 
+    // Unknown address: the 404 page. The override survives in sessionStorage.
+    await page.goto("/l10n-pseudo-missing-page");
+    await expect(page.getByRole("heading", { name: "404" })).toBeVisible();
+    await expectLocalized(page, "404 page");
+
+    await page.goto("/send");
     await registerButton.click();
+    await expect(confirmPasswordField).toBeVisible();
+    await expectLocalized(page, "register form");
     await emailField.fill(`l10n-pseudo${Date.now()}@tb.pro`);
     await passwordField.fill(password);
     await confirmPasswordField.fill(password);

@@ -6,6 +6,7 @@ import { ApiConnection } from '@send-frontend/lib/api';
 import { CONTAINER_TYPE } from '@send-frontend/lib/const';
 import { Keychain, Util } from '@send-frontend/lib/keychain';
 import config from '@send-frontend/config';
+import { t } from '@send-frontend/l10n';
 import { UserType } from '@send-frontend/types';
 
 export default class Sharer {
@@ -168,9 +169,7 @@ export default class Sharer {
     );
 
     if (!canCreateLink?.canCreateLink) {
-      throw new Error(
-        'Cannot create access link for this container because it contains files that have been reported for abuse.'
-      );
+      throw new Error(t('send-share-error-reported'));
     }
 
     // get the key (which unwraps it),

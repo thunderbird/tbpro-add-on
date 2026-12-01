@@ -1,3 +1,4 @@
+import { t } from '@send-frontend/l10n';
 import { Storage } from '@send-frontend/lib/storage';
 import { pullBridgedPassphrase } from '@send-frontend/lib/bridgePassphrase';
 import { Backup as BackupUserStore } from '@send-frontend/stores/user-store.types';
@@ -742,9 +743,6 @@ async function decryptAll(
   };
 }
 
-const MSG_INCORRECT_PASSPHRASE = 'Passphrase is incorrect';
-const MSG_COULD_NOT_RETRIEVE = 'Could not retrieve backup from the server.';
-
 export async function restoreKeysUsingLocalStorage(
   keychain: Keychain,
   api: ApiConnection
@@ -817,7 +815,7 @@ async function _restoreKeys(
   }
 
   if (!getBackupAPIResponse) {
-    msg.value = MSG_COULD_NOT_RETRIEVE;
+    msg.value = t('send-keys-restore-not-retrieved');
     return;
   }
 
@@ -849,7 +847,7 @@ async function _restoreKeys(
     // A successful restore recovers the keychain: clear any prior lock so a
     // single earlier blip doesn't stay sticky until a full reload.
     keychain.locked = false;
-    msg.value = '✅ Restore complete';
+    msg.value = t('send-keys-restore-complete');
   } catch (e) {
     // Only a genuine incorrect-passphrase failure (unwrapping the content key)
     // should lock the keychain and route the user to /passphrase-changed.
@@ -857,15 +855,15 @@ async function _restoreKeys(
     // interleave) must NOT permanently lock an otherwise-correct passphrase.
     if (e instanceof IncorrectPassphraseError) {
       keychain.locked = true;
-      const KEY_RESTORE_ERROR = `⛔️ Could not restore keys. Please make sure your backup phrase is correct.`;
+      const KEY_RESTORE_ERROR = t('send-keys-restore-failed');
       console.error(KEY_RESTORE_ERROR, e);
-      msg.value = MSG_INCORRECT_PASSPHRASE;
+      msg.value = t('send-keys-restore-incorrect');
       throw new Error(KEY_RESTORE_ERROR);
     }
 
     // Transient/incidental failure: surface it for retry without locking.
     console.error('Transient error during key restore (not locking):', e);
-    msg.value = MSG_COULD_NOT_RETRIEVE;
+    msg.value = t('send-keys-restore-not-retrieved');
     throw e;
   }
 }

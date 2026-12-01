@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useL10n } from '@send-frontend/l10n';
 import { VueFinalModal } from 'vue-final-modal';
 import { modalZIndex } from './modalLayer';
 
@@ -6,6 +7,7 @@ defineProps<{
   title?: string;
 }>();
 
+const { t } = useL10n();
 const emit = defineEmits<{
   (e: 'update:modelValue', modelValue: boolean): void;
 }>();
@@ -21,7 +23,7 @@ const emit = defineEmits<{
     <div class="flex items-center h-10 relative">
       <button
         class="close-button"
-        aria-label="Close"
+        :aria-label="t('send-modal-close')"
         @click="emit('update:modelValue', false)"
       >
         <svg

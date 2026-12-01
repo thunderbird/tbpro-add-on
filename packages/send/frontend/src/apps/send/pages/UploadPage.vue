@@ -134,7 +134,7 @@ async function handleCreateLink() {
     // Only ever upload what the user picked. The file list can be empty here
     // (e.g. cleared by a sign-out); fail instead of uploading something else.
     if (filesToUpload.length === 0) {
-      throw new Error('No files to upload. Please attach your files again.');
+      throw new Error(t('send-upload-error-no-files'));
     }
 
     fileUploadStatuses.value = filesToUpload.map((file) => ({

@@ -5,9 +5,10 @@ import {
   type BootStepResult,
 } from '@send-frontend/lib/bootDiagnostics';
 import { CLIENT_MESSAGES } from '@send-frontend/lib/messages';
+import { resetL10n, setLocale } from '@send-frontend/l10n';
 import { getByTestId } from '@send-frontend/lib/testUtils';
 import { flushPromises, mount } from '@vue/test-utils';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import BootDiagnostics from './BootDiagnostics.vue';
 
 vi.mock('@send-frontend/lib/bootDiagnostics', async (importOriginal) => {
@@ -243,5 +244,20 @@ describe('BootDiagnostics.vue', () => {
 
     expect(reload).toHaveBeenCalledTimes(1);
     reload.mockRestore();
+  });
+
+  it('renders the checklist in German', async () => {
+    resetL10n();
+    onTestFinished(resetL10n);
+    await setLocale(['de']);
+    scriptChecks(
+      [{ id: 'storage', outcome: 'failed', detail: 'denied' }],
+      'storage'
+    );
+    const { wrapper } = await mountPanel();
+    expect(wrapper.find(getByTestId('boot-step-storage')).text()).toContain(
+      'Browserspeicher ist verfügbar'
+    );
+    expect(wrapper.text()).toContain('Startprüfung fehlgeschlagen');
   });
 });

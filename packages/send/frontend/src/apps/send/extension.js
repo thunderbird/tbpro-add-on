@@ -1,4 +1,4 @@
-import { requestedLocales, setLocale } from '@send-frontend/l10n';
+import { requestedLocales, setLocale, t } from '@send-frontend/l10n';
 import { closeSentry, initSentry } from '@send-frontend/lib/sentry';
 import {
   isTelemetryAllowed,
@@ -21,6 +21,7 @@ const app = createApp(Extension);
   }
   // Add-on surfaces follow Thunderbird's UI language, not the browser's.
   await setLocale(requestedLocales('thunderbird'));
+  document.title = t('addon-popup-title');
   app.use(router);
   setupApp(app, telemetryAllowed);
   mountApp(app, '#extension-page');

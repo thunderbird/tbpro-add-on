@@ -17,6 +17,7 @@
  * This page mirrors the structure of PostLoginPage.vue, which handles the
  * equivalent step in the Web to add-on (web-initiated) OIDC redirect flow.
  */
+import { useL10n } from '@send-frontend/l10n';
 import { useAuthStore } from '@send-frontend/stores/auth-store';
 import { SIGN_IN_COMPLETE } from '@send-frontend/lib/const';
 import { useQuery } from '@tanstack/vue-query';
@@ -24,6 +25,7 @@ import { computed, watchEffect } from 'vue';
 import { useRouter } from 'vue-router';
 import AuthLoader from './components/AuthLoader.vue';
 
+const { t } = useL10n();
 const authStore = useAuthStore();
 const router = useRouter();
 
@@ -42,7 +44,7 @@ const { error: queryError, isLoading } = useQuery({
       router.push('/send/profile?isExtension=true');
       return user;
     } else {
-      throw new Error('Authentication failed');
+      throw new Error(t('send-auth-failed'));
     }
   },
   retry: 3,
@@ -52,7 +54,7 @@ const error = computed(() =>
   queryError.value instanceof Error
     ? queryError.value.message
     : queryError.value
-      ? 'Authentication failed'
+      ? t('send-auth-failed')
       : null
 );
 
@@ -72,14 +74,14 @@ watchEffect(() => {
     <AuthLoader v-if="isLoading" />
 
     <div v-else-if="error" class="error-section">
-      <h2>Authentication Error</h2>
+      <h2>{{ t('send-auth-error-title') }}</h2>
       <p>{{ error }}</p>
-      <p>Redirecting to login page...</p>
+      <p>{{ t('send-auth-redirecting-login') }}</p>
     </div>
 
     <div v-else class="success-section">
-      <h2>Authentication Successful</h2>
-      <p>Redirecting to your dashboard...</p>
+      <h2>{{ t('send-auth-success-title') }}</h2>
+      <p>{{ t('send-auth-redirecting-dashboard') }}</p>
     </div>
   </div>
 </template>
