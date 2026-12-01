@@ -77,9 +77,10 @@ pnpm lint:ftl
 ```
 
 `lint:ftl` runs `scripts/check-ftl.mjs` (syntax, empty values, duplicate IDs,
-unknown terms/messages; translations: variables or terms en-US lacks are errors,
-missing IDs are warnings) and then `moz-fluent-lint` with the vendored
-`src/l10n/linter_config.yml`. CI runs both in `validate.yml`.
+unknown terms/messages; in a translation, a variable en-US lacks or a term or
+message the translation does not define is an error, a missing ID a warning)
+and then `moz-fluent-lint` with the vendored `src/l10n/linter_config.yml`. CI
+runs both in `validate.yml`.
 
 **Pseudo-locale:** `pnpm dev` generates `en-XA` (accented, ~35 % longer,
 bracketed). Open any dev page with `?locale=en-XA`: English that is still
@@ -91,8 +92,8 @@ test builds only, and `?locale=` with no value clears it.
 ## Translations in this repo
 
 The submodule is optional for development: without it (`git clone` without
-`--recurse-submodules`) the app, the unit tests and e2e run English-only. To see
-the translations, run `git submodule update --init`. German in unit tests comes
+`--recurse-submodules`) the app and e2e run English-only. To see the
+translations, run `git submodule update --init`. German in unit tests comes
 from a frozen copy in `src/l10n/test-fixtures/de/` (checked by `lint:ftl`), so
 the tests do not depend on the pin.
 
