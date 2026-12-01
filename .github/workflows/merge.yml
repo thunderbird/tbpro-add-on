@@ -231,6 +231,9 @@ jobs:
           date
 
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          # Translations submodule; the production build fails without it (#1090).
+          submodules: true
 
       - name: Install pnpm and build package
         # if: needs.detect-changes.outputs.frontend-changed == 'true'
@@ -396,6 +399,9 @@ jobs:
       name: send-stage
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          # Translations submodule; the production build fails without it (#1090).
+          submodules: true
 
       - name: (send frontend) Create .env file from secrets
         env:

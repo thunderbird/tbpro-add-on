@@ -1,5 +1,5 @@
-# Thundermail-Add-on — Deutsch. Handgeschriebener Ausschnitt für den
-# End-to-End-Nachweis (Woche 1); wird später von Pontoon ersetzt.
+# Test fixture: frozen copy of the hand-written German seeded into
+# thundermail-add-on-l10n (#1090). Unit tests only.
 
 addon-thunderbird-pro = { -thundermail-brand }
 addon-extension-description = { -thundermail-brand } bietet Ihnen eine E-Mail-Adresse, Terminplanung und die Möglichkeit, große Dateien mit Ende-zu-Ende-Verschlüsselung zu versenden.

@@ -1,0 +1,119 @@
+---
+# Opens (or updates) a PR on thundermail-add-on-l10n carrying this repo's
+# en-US .ftl files, which are the source of truth (#1090). Writing there needs
+# L10N_SYNC_TOKEN, owned by the l10n side (#1387); without it the job lints and
+# stops (dry run).
+name: l10n-sync-en-us
+
+concurrency:
+  group: l10n-sync-en-us
+  cancel-in-progress: false
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - packages/send/frontend/src/l10n/locales/en-US/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          path: add-on
+          persist-credentials: false
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: thunderbird/thundermail-add-on-l10n
+          ref: main
+          path: l10n
+          # Full history: the PR body reads the last sync's Source: trailer.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check for the sync token
+        env:
+          L10N_SYNC_TOKEN: ${{ secrets.L10N_SYNC_TOKEN }}
+        run: |
+          if [ -n "$L10N_SYNC_TOKEN" ]; then
+            echo "HAS_TOKEN=true" >> "$GITHUB_ENV"
+          else
+            echo "HAS_TOKEN=false" >> "$GITHUB_ENV"
+          fi
+
+      - name: Copy en-US into the l10n repo
+        run: |
+          mkdir -p l10n/en-US
+          cp add-on/packages/send/frontend/src/l10n/locales/en-US/send.ftl \
+             add-on/packages/send/frontend/src/l10n/locales/en-US/addon.ftl \
+             l10n/en-US/
+          git -C l10n status --short
+
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: "3.12"
+
+      - name: Lint en-US with the l10n repo's config
+        working-directory: l10n
+        run: |
+          # Same version the l10n repo pins (0.4.*), hash-locked here.
+          pip install --quiet --only-binary :all: --require-hashes \
+            -r ../add-on/packages/send/frontend/src/l10n/fluent-lint-requirements.txt
+          moz-fluent-lint ./en-US --config .github/linter_config.yml
+
+      # Links the add-on commits since the en-US on l10n main was last synced
+      # (read from that commit's "Source:" trailer), or this push's range.
+      - name: Write the PR body
+        env:
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          last="$(git -C l10n log -1 --format=%B -- en-US \
+            | sed -n "s|^Source: $REPO@\([0-9a-f]\{40\}\)$|\1|p")"
+          from="${last:-$BEFORE}"
+          case "$from" in
+            "" | 0000000000000000000000000000000000000000)
+              range="https://github.com/$REPO/commit/$SHA" ;;
+            *)
+              range="https://github.com/$REPO/compare/$from...$SHA" ;;
+          esac
+          cat > "$RUNNER_TEMP/body.md" <<BODY
+          Automated sync of the \`en-US\` source strings from [$REPO]($range) (\`$SHA\`).
+
+          - Commits: $range
+          - Linted with \`moz-fluent-lint ./en-US --config .github/linter_config.yml\`.
+          - Opened by \`.github/workflows/l10n-sync-en-us.yml\` in $REPO; each sync
+            updates this PR in place.
+          BODY
+          echo "SOURCE_TRAILER=Source: $REPO@$SHA" >> "$GITHUB_ENV"
+
+      - name: Dry run without a token
+        if: env.HAS_TOKEN != 'true'
+        run: |
+          echo "::notice::L10N_SYNC_TOKEN is not set, so the en-US sync is a dry run (lint only) until #1387 provides it."
+          git -C l10n diff --stat
+          cat "$RUNNER_TEMP/body.md"
+
+      - name: Open or update the sync PR
+        if: env.HAS_TOKEN == 'true'
+        uses: peter-evans/create-pull-request@22a9089034f40e5a961c8808d113e2c98fb63676 # v7.0.11
+        with:
+          path: l10n
+          token: ${{ secrets.L10N_SYNC_TOKEN }}
+          base: main
+          branch: sync/en-us
+          add-paths: en-US/*.ftl
+          commit-message: |
+            en-US: sync source strings from the add-on
+
+            ${{ env.SOURCE_TRAILER }}
+          title: "en-US: sync source strings from the add-on"
+          body-path: ${{ runner.temp }}/body.md

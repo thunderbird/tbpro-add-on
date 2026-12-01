@@ -19,6 +19,10 @@ import {
   tAround,
 } from './index';
 import { requestedLocales } from './negotiate';
+import fs from 'node:fs';
+import path from 'node:path';
+import { SHIPPED_LOCALES } from './shipped.mjs';
+import { byLocale, TRANSLATIONS } from './sources';
 
 describe('negotiate', () => {
   it('always ends the chain with en-US', () => {
@@ -35,8 +39,40 @@ describe('negotiate', () => {
     expect(negotiate(['ja-JP-mac'], ['ja', 'en-US'])).toEqual(['ja', 'en-US']);
   });
 
-  it('lists available locales sorted', () => {
-    expect([...AVAILABLE_LOCALES]).toEqual([...AVAILABLE_LOCALES].sort());
+  it('offers only shipped locales, whatever else the submodule holds', () => {
+    expect([...AVAILABLE_LOCALES]).toEqual(['de', 'en-US', 'en-XA']);
+  });
+});
+
+describe('byLocale', () => {
+  it("ignores the l10n repo's en-US so this repo's copy always wins", () => {
+    const load = () => Promise.resolve('');
+    const locales = byLocale({
+      './locales/translations/en-US/send.ftl': load,
+      './locales/translations/de/send.ftl': load,
+      './locales/translations/de/addon.ftl': load,
+    });
+    expect(Object.keys(locales)).toEqual(['de']);
+    expect(locales.de).toHaveLength(2);
+  });
+
+  it.skipIf(!fs.existsSync(path.join(__dirname, 'locales/translations/de')))(
+    'globs exactly the shipped locales from the submodule',
+    () => {
+      expect(Object.keys(byLocale(TRANSLATIONS))).toEqual(SHIPPED_LOCALES);
+    }
+  );
+
+  it('keeps only the listed locales', () => {
+    const load = () => Promise.resolve('');
+    const locales = byLocale(
+      {
+        './locales/translations/de/send.ftl': load,
+        './locales/translations/fr/send.ftl': load,
+      },
+      ['de']
+    );
+    expect(Object.keys(locales)).toEqual(['de']);
   });
 });
 
