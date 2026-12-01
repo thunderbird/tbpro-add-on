@@ -48,20 +48,30 @@ function toEntry(entry, at) {
   return { at, refs, empty: patterns.some((p) => p && isEmpty(p)) };
 }
 
+/** Adds one parsed entry to `entries`, recording parse problems. */
+function addEntry(entries, entry, at, errors) {
+  if (entry.type === 'Junk') {
+    const why = entry.annotations.map((a) => a.message).join('; ');
+    errors.push(`${at}: syntax error: ${why}`);
+    return;
+  }
+  if (entry.type !== 'Message' && entry.type !== 'Term') return;
+  const id = (entry.type === 'Term' ? '-' : '') + entry.id.name;
+  if (entries.has(id)) errors.push(`${at}: duplicate id ${id}`);
+  else entries.set(id, toEntry(entry, at));
+}
+
 /** Parses one locale's files into id → entry, recording parse problems. */
 function collect(locale, files, errors) {
   const entries = new Map();
   for (const [file, text] of Object.entries(files)) {
     for (const entry of parse(text).body) {
-      const at = `${locale}/${file}:${lineOf(text, entry.span)}`;
-      if (entry.type === 'Junk') {
-        const why = entry.annotations.map((a) => a.message).join('; ');
-        errors.push(`${at}: syntax error: ${why}`);
-      } else if (entry.type === 'Message' || entry.type === 'Term') {
-        const id = (entry.type === 'Term' ? '-' : '') + entry.id.name;
-        if (entries.has(id)) errors.push(`${at}: duplicate id ${id}`);
-        else entries.set(id, toEntry(entry, at));
-      }
+      addEntry(
+        entries,
+        entry,
+        `${locale}/${file}:${lineOf(text, entry.span)}`,
+        errors
+      );
     }
   }
   return entries;
