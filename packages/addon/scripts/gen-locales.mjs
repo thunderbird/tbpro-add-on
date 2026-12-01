@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { SHIPPED_LOCALES } from '../../send/frontend/src/l10n/shipped.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const addonDir = path.resolve(here, '..');
@@ -79,16 +80,14 @@ function localeDir(locale) {
     : path.join(TRANSLATIONS_DIR, locale);
 }
 
-/** Submodule folders holding .ftl files; its en-US is ignored for ours. */
-export function translatedLocales(dir = TRANSLATIONS_DIR) {
-  if (!fs.existsSync(dir)) return [];
-  return fs
-    .readdirSync(dir, { withFileTypes: true })
-    .filter((d) => d.isDirectory() && d.name !== DEFAULT_LOCALE)
-    .filter((d) =>
-      fs.readdirSync(path.join(dir, d.name)).some((f) => f.endsWith('.ftl'))
-    )
-    .map((d) => d.name);
+/** Shipped locales the submodule holds .ftl files for. */
+function translatedLocales() {
+  return SHIPPED_LOCALES.filter((locale) => {
+    const dir = path.join(TRANSLATIONS_DIR, locale);
+    return (
+      fs.existsSync(dir) && fs.readdirSync(dir).some((f) => f.endsWith('.ftl'))
+    );
+  });
 }
 
 function readSources(locale) {

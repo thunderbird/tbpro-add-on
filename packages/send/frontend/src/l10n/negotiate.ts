@@ -10,13 +10,9 @@ const PSEUDO_ENABLED = Boolean(
 );
 
 /** en-US plus every locale whose files the build found, sorted. */
-export function availableLocales(lazy: readonly string[]): string[] {
-  return [...new Set([DEFAULT_LOCALE, ...lazy])].sort();
-}
-
-export const AVAILABLE_LOCALES: readonly string[] = availableLocales(
-  Object.keys(LAZY_LOADERS)
-);
+export const AVAILABLE_LOCALES: readonly string[] = [
+  ...new Set([DEFAULT_LOCALE, ...Object.keys(LAZY_LOADERS)]),
+].sort();
 
 /**
  * Thunderbird reports `ja-JP-mac` for its macOS Japanese build; Fluent and

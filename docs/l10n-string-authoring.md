@@ -11,6 +11,7 @@ Every string a user can see in the Send web app or the Thundermail add-on is a
 | `locales/en-US/send.ftl` | Send UI (web app and add-on pages). **The English source of truth: edit here.** |
 | `locales/en-US/addon.ftl` | Add-on shell: app menu, manifest strings (`addon-*` → `_locales/*/messages.json`). |
 | `locales/translations/` | Git submodule → [thundermail-add-on-l10n](https://github.com/thunderbird/thundermail-add-on-l10n). Translations, written by Pontoon. **Never edit here.** Its `en-US/` is a bot-synced copy and is ignored at runtime. |
+| `shipped.mjs` | `SHIPPED_LOCALES`: the translations the product loads. The submodule may hold more (e.g. machine pretranslations awaiting review); only these ship. |
 | `locales/en-XA/` | Pseudo-locale generated from en-US (gitignored). |
 
 Code calls `t('send-upload-title')` (or `tAround` for a sentence with markup in
@@ -91,8 +92,15 @@ test builds only, and `?locale=` with no value clears it.
 
 The submodule is optional for development: without it (`git clone` without
 `--recurse-submodules`) the app, the unit tests and e2e run English-only. To see
-the translations, run `git submodule update --init`. Unit tests use a frozen
-German in `src/l10n/test-fixtures/de/`, not the submodule.
+the translations, run `git submodule update --init`. German in unit tests comes
+from a frozen copy in `src/l10n/test-fixtures/de/` (checked by `lint:ftl`), so
+the tests do not depend on the pin.
+
+**Shipping a locale** = one line in `src/l10n/shipped.mjs` (plus its glob
+pattern in `src/l10n/sources.ts`, which a unit test keeps in step) and a
+translations pin bump, after the l10n team approves the locale. The web app,
+the add-on's `_locales` and `lint:ftl` all read that list; locales outside it
+are not even bundled.
 
 The pin is bumped by hand once per release (see
 [release-checklist.md](release-checklist.md)); production builds fail when the

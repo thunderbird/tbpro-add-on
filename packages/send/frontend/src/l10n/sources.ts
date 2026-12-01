@@ -1,30 +1,38 @@
 // Where each locale's .ftl files come from. en-US is not here: it is bundled
 // statically (bundles.ts) and this repo's copy is the source of truth, so the
 // l10n repo's en-US is ignored. Translations come from the
-// thundermail-add-on-l10n submodule; without it the app is English-only.
+// thundermail-add-on-l10n submodule, limited to SHIPPED_LOCALES; without it
+// the app is English-only.
+import { SHIPPED_LOCALES } from './shipped.mjs';
+
 type Loader = () => Promise<string>;
 
 /** Groups `…/<locale>/<file>.ftl` loaders by locale, skipping en-US. */
 export function byLocale(
-  files: Record<string, Loader>
+  files: Record<string, Loader>,
+  only?: readonly string[]
 ): Record<string, Loader[]> {
   const locales: Record<string, Loader[]> = {};
   for (const [path, load] of Object.entries(files)) {
     const parts = path.split('/');
     const locale = parts[parts.length - 2];
     if (!locale || locale === 'en-US') continue;
+    if (only && !only.includes(locale)) continue;
     (locales[locale] ??= []).push(load);
   }
   return locales;
 }
 
+// One literal pattern per shipped locale: Vite emits a chunk for every glob
+// match, so a broader glob would bundle unshipped locales even though the
+// filter below never loads them. A test keeps this in step with shipped.mjs.
+export const TRANSLATIONS = import.meta.glob<string>(
+  ['./locales/translations/de/*.ftl'],
+  { query: '?raw', import: 'default' }
+);
+
 export const LAZY_LOADERS: Readonly<Record<string, Loader[]>> = {
-  ...byLocale(
-    import.meta.glob<string>(
-      ['./locales/translations/*/*.ftl', '!./locales/translations/en-US/*'],
-      { query: '?raw', import: 'default' }
-    )
-  ),
+  ...byLocale(TRANSLATIONS, SHIPPED_LOCALES),
   // Unit tests use a frozen German (replacing the submodule's) so they do not
   // depend on what the submodule pins, or on it being checked out.
   ...(import.meta.env.MODE === 'test'

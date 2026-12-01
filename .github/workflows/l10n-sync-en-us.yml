@@ -61,7 +61,7 @@ jobs:
       - name: Lint en-US with the l10n repo's config
         working-directory: l10n
         run: |
-          pip install --quiet 'moz-fluent-linter==0.4.*'
+          pip install --quiet -r .github/requirements.txt
           moz-fluent-lint ./en-US --config .github/linter_config.yml
 
       # Links the add-on commits since the en-US on l10n main was last synced

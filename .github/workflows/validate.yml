@@ -213,8 +213,8 @@ jobs:
           cd packages/send/frontend
           PATH="/tmp/fluent-lint/bin:$PATH" pnpm lint:ftl
 
+      # Warns only; scripts/check-l10n-pin.sh always exits 0.
       - name: Check the translations pin
-        continue-on-error: true
         run: ./scripts/check-l10n-pin.sh
 
   # When the addon package code changes, run these steps

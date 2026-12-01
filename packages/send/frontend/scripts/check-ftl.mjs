@@ -1,16 +1,18 @@
 // Checks the Fluent files (#1090). en-US must parse, have no empty or
 // duplicate messages, and reference only terms and messages it defines.
-// Translations (the submodule, when checked out) must parse and use only the
-// variables, terms and messages en-US has; ids they lack or add are warnings,
-// since the runtime falls back to English per message.
+// Shipped translations (submodule, when checked out) and the unit-test German
+// must parse and use only the variables en-US has and the terms/messages they
+// define; ids they lack or add are warnings (per-message English fallback).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parse, Visitor } from '@fluent/syntax';
+import { SHIPPED_LOCALES } from '../src/l10n/shipped.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const LOCALES_DIR = path.resolve(here, '../src/l10n/locales');
 const TRANSLATIONS_DIR = path.join(LOCALES_DIR, 'translations');
+const FIXTURES_DIR = path.resolve(here, '../src/l10n/test-fixtures');
 const SOURCE = 'en-US';
 
 class References extends Visitor {
@@ -133,15 +135,24 @@ const readDir = (dir) =>
       .map((f) => [f, fs.readFileSync(path.join(dir, f), 'utf8')])
   );
 
-function main() {
+/** `<locale>` → files for each shipped locale folder in `dir`. */
+function readLocales(dir, label = (name) => name) {
   const locales = {};
-  if (fs.existsSync(TRANSLATIONS_DIR)) {
-    for (const d of fs.readdirSync(TRANSLATIONS_DIR, { withFileTypes: true })) {
-      if (!d.isDirectory() || d.name === SOURCE) continue;
-      const files = readDir(path.join(TRANSLATIONS_DIR, d.name));
-      if (Object.keys(files).length) locales[d.name] = files;
-    }
+  if (!fs.existsSync(dir)) return locales;
+  for (const d of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (!d.isDirectory() || !SHIPPED_LOCALES.includes(d.name)) continue;
+    const files = readDir(path.join(dir, d.name));
+    if (Object.keys(files).length) locales[label(d.name)] = files;
   }
+  return locales;
+}
+
+function main() {
+  // The unit-test German is checked too, so it cannot drift from en-US.
+  const locales = {
+    ...readLocales(TRANSLATIONS_DIR),
+    ...readLocales(FIXTURES_DIR, (name) => `test-fixtures/${name}`),
+  };
   const { errors, warnings } = check(
     readDir(path.join(LOCALES_DIR, SOURCE)),
     locales
