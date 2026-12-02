@@ -28,7 +28,12 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type FakeHost } from './fakeThunderbirdHost';
-import { setupHost, stubContext, teardownHost } from './testHelpers';
+import {
+  loadBackground,
+  setupHost,
+  stubContext,
+  teardownHost,
+} from './testHelpers';
 
 // api.call is used by background.ts's ALL_UPLOADS_COMPLETE handler for the
 // add-password step. We spy on the shared api-store used by the app so we
@@ -49,7 +54,7 @@ describe('B5: background restart mid-upload loses uploadPromiseMap bookkeeping',
   it('CONFIRMED BUG: a restarted background silently no-ops the promise resolution but still completes the add-password API call', async () => {
     // --- "Before restart" instance ---
     const bg = stubContext(host);
-    await import('../../background');
+    await loadBackground();
 
     const upload = bg.triggerFileUpload({
       id: 42,
@@ -68,7 +73,7 @@ describe('B5: background restart mid-upload loses uploadPromiseMap bookkeeping',
     // fresh module instance via resetModules() + re-import.
     vi.resetModules();
     const bgAfterRestart = stubContext(host, 'background-after-restart');
-    await import('../../background');
+    await loadBackground();
 
     // Spy on the api.call the restarted instance will use for add-password.
     const { api } = useApiStore();

@@ -13,7 +13,12 @@
 import { STORAGE_KEY_AUTH } from '@send-frontend/lib/const';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type FakeHost } from './fakeThunderbirdHost';
-import { setupHost, stubContext, teardownHost } from './testHelpers';
+import {
+  loadBackground,
+  setupHost,
+  stubContext,
+  teardownHost,
+} from './testHelpers';
 
 describe('startup with a missing AccountHub experiment API', () => {
   let host: FakeHost;
@@ -44,7 +49,7 @@ describe('startup with a missing AccountHub experiment API', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     vi.spyOn(console, 'error').mockImplementation(() => {});
 
-    await import('../../background');
+    await loadBackground();
 
     // The gate ran and took the 'register' branch — startup was not aborted
     // by the missing experiment API.

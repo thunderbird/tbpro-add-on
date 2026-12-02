@@ -20,7 +20,12 @@ import {
   resolveNextWindowCreate,
   type FakeHost,
 } from './fakeThunderbirdHost';
-import { setupHost, stubContext, teardownHost } from './testHelpers';
+import {
+  loadBackground,
+  setupHost,
+  stubContext,
+  teardownHost,
+} from './testHelpers';
 
 describe('B4: file attached while popup already open is dropped, not merged', () => {
   let host: FakeHost;
@@ -35,7 +40,7 @@ describe('B4: file attached while popup already open is dropped, not merged', ()
 
   it('CONFIRMED BUG: openUnifiedPopup() no-ops for a file attached after the popup is fully open, and no second FILE_LIST is ever sent', async () => {
     const bg = stubContext(host);
-    await import('../../background');
+    await loadBackground();
 
     // First file: full happy-path popup open + POPUP_READY round trip.
     const firstUpload = bg.triggerFileUpload({

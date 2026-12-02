@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { closeWindow, type FakeHost } from './fakeThunderbirdHost';
 import {
   attachAndOpenPopup,
+  loadBackground,
   setupHost,
   stubContext,
   teardownHost,
@@ -28,7 +29,7 @@ describe('B6: a blocked popup rejects new attachments', () => {
 
   it('rejects files attached while the update screen is open', async () => {
     const bg = stubContext(host);
-    await import('../../background');
+    await loadBackground();
 
     const { upload, popupWindow } = await attachAndOpenPopup(host, bg, {
       id: 1,
@@ -62,7 +63,7 @@ describe('B6: a blocked popup rejects new attachments', () => {
 
   it('accepts files again once the popup reports the block cleared', async () => {
     const bg = stubContext(host);
-    await import('../../background');
+    await loadBackground();
 
     const { upload, popupWindow } = await attachAndOpenPopup(host, bg, {
       id: 1,
@@ -84,7 +85,7 @@ describe('B6: a blocked popup rejects new attachments', () => {
 
   it('keeps queueing files after a plain user abort', async () => {
     const bg = stubContext(host);
-    await import('../../background');
+    await loadBackground();
 
     const { upload, popupWindow } = await attachAndOpenPopup(host, bg, {
       id: 1,

@@ -28,7 +28,12 @@
 import { OIDC_USER } from '@send-frontend/lib/const';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type FakeHost } from './fakeThunderbirdHost';
-import { setupHost, stubContext, teardownHost } from './testHelpers';
+import {
+  loadBackground,
+  setupHost,
+  stubContext,
+  teardownHost,
+} from './testHelpers';
 
 describe('A7: concurrent OIDC_USER writes are rejected if STORAGE_KEY_AUTH already holds a session', () => {
   let host: FakeHost;
@@ -43,7 +48,7 @@ describe('A7: concurrent OIDC_USER writes are rejected if STORAGE_KEY_AUTH alrea
 
   it('FIXED: the first OIDC_USER write wins; a concurrent second OIDC_USER is dropped to preserve the in-flight session', async () => {
     const bg = stubContext(host);
-    await import('../../background');
+    await loadBackground();
 
     // --- Flow 1: AccountHub-driven login fires first ---
     // Directly invoke the registered onAccountAdded listener, matching how

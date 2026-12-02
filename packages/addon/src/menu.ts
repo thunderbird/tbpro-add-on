@@ -432,6 +432,15 @@ export function startLoginStateChecks() {
   scheduleNextCheck();
 }
 
+// Opens the login page on first install, but only for the regular (standalone)
+// add-on: the built-in system add-on must not make a startup network
+// connection on a fresh, never-signed-in profile (see installGate.ts).
+export async function onInstalled(details: { reason: string }) {
+  if (shouldAutoOpenLoginOnInstall(details.reason, browser.runtime.id)) {
+    await menuLogin();
+  }
+}
+
 /**
  * Initializes the TBPro menu system and sets up click event handlers.
  * Creates the root menu item and registers listeners for all menu actions.
@@ -439,16 +448,6 @@ export function startLoginStateChecks() {
  * runs; a Thunderbird UI language change shows up after the next restart.
  */
 export function init() {
-  // Register onInstalled handler to open the login page on first install — but
-  // only for the regular (standalone) add-on. The built-in system add-on is
-  // enabled by default for every user and must not make a startup network
-  // connection on a fresh, never-signed-in profile (see installGate.ts).
-  browser.runtime.onInstalled.addListener(async (details) => {
-    if (shouldAutoOpenLoginOnInstall(details.reason, browser.runtime.id)) {
-      await menuLogin();
-    }
-  });
-
   // Register click handler for all menu items
   browser.TBProMenu.onClicked.addListener(async (action) => {
     switch (action) {

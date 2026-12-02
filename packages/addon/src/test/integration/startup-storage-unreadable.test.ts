@@ -17,7 +17,12 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type FakeHost } from './fakeThunderbirdHost';
-import { setupHost, stubContext, teardownHost } from './testHelpers';
+import {
+  loadBackground,
+  setupHost,
+  stubContext,
+  teardownHost,
+} from './testHelpers';
 
 describe('startup with unreadable storage leaves the cloud file setup alone', () => {
   let host: FakeHost;
@@ -45,7 +50,7 @@ describe('startup with unreadable storage leaves the cloud file setup alone', ()
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     vi.spyOn(console, 'error').mockImplementation(() => {});
 
-    await import('../../background');
+    await loadBackground();
 
     // The add-on's logger (lib/logger) prefixes every console call with the
     // version, so match any argument rather than a fixed position.

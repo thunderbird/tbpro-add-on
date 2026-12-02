@@ -54,6 +54,8 @@ import { cloudFileStartupAction } from './cloudFileGate';
 import { checkAndUninstallIfDeprecated } from './selfUninstall';
 import { gateSentryOnTelemetry } from './sentryGate';
 
+export { onInstalled } from './menu';
+
 // Initialize the shared Pinia instance that will be used by both
 // background and extension contexts
 initSharedPinia();
@@ -162,28 +164,26 @@ async function initCloudFile() {
   }
 }
 
-browser.webRequest.onBeforeSendHeaders.addListener(
-  (details) => {
-    const origin = browser.runtime.getURL('').slice(0, -1);
+// Registered by background-entry.ts with { urls: ['https://*.backblazeb2.com/*'] }.
+export function onBeforeSendHeaders(
+  details: browser.webRequest._OnBeforeSendHeadersDetails
+) {
+  const origin = browser.runtime.getURL('').slice(0, -1);
 
-    // Remove our origin header from requests to backblazeb2.
-    const requestHeaders = details.requestHeaders.filter(
-      ({ name, value }) =>
-        !(name.toLowerCase() === 'origin' && value === origin)
-    );
+  // Remove our origin header from requests to backblazeb2.
+  const requestHeaders = details.requestHeaders.filter(
+    ({ name, value }) => !(name.toLowerCase() === 'origin' && value === origin)
+  );
 
-    const hostName = requestHeaders.find(({ name }) => name === 'Host')?.value;
+  const hostName = requestHeaders.find(({ name }) => name === 'Host')?.value;
 
-    console.log(`altered a request for host ${hostName}`, {
-      requestHeaders,
-      origin,
-    });
+  console.log(`altered a request for host ${hostName}`, {
+    requestHeaders,
+    origin,
+  });
 
-    return { requestHeaders };
-  },
-  { urls: ['https://*.backblazeb2.com/*'] },
-  ['blocking', 'requestHeaders']
-);
+  return { requestHeaders };
+}
 
 // ==============================================
 
@@ -206,57 +206,57 @@ let popupWindowId = null;
 // instead of queueing them for it. Cleared when that popup closes.
 let popupBlocked = false;
 
-browser.cloudFile.onFileUpload.addListener(
-  // We disregard the third (tab) arg, and aren't following the cb return type.
-  //@ts-expect-error
-  async (_, fileInfo) => {
-    const { id, name, data } = fileInfo;
-    console.log(`[onFileUpload] Received file: ${name} (ID: ${id})`);
+// We disregard the third (tab) arg, and aren't following the cb return type.
+export async function onFileUpload(
+  _account: unknown,
+  fileInfo: { id: number; name: string; data: File | Blob }
+) {
+  const { id, name, data } = fileInfo;
+  console.log(`[onFileUpload] Received file: ${name} (ID: ${id})`);
 
-    if (popupBlocked && popupWindowId) {
-      throw new Error('Send must be updated before uploading.');
-    }
-
-    // Clear the timer
-    if (popupTimer) {
-      clearTimeout(popupTimer);
-    }
-
-    // If we need to, we can use this to tell TB
-    // that the upload is aborted.
-    const abortController = new AbortController();
-
-    // Add the file info to the queue.
-    uploadInfoQueue.push({
-      id,
-      name,
-      data,
-    });
-
-    // Create a new Promise for this upload.
-    // This is the one we'll return from this callback.
-    // Store the resolve/reject functions as well
-    // as a means to signal that the upload is aborted.
-    // Later on, when the upload is either finished or has failed,
-    // we'll either call:
-    // - resolve()
-    // - reject() and abortController.abort()
-    const uploadPromise = new Promise((resolve, reject) => {
-      uploadPromiseMap.set(id, {
-        resolve,
-        reject,
-        abortController,
-      });
-    });
-
-    // Since we just got a new upload, we need to start a new
-    // popupTimer.
-    popupTimer = setTimeout(openUnifiedPopup, 250);
-
-    // Return the promise for this upload;
-    return uploadPromise;
+  if (popupBlocked && popupWindowId) {
+    throw new Error('Send must be updated before uploading.');
   }
-);
+
+  // Clear the timer
+  if (popupTimer) {
+    clearTimeout(popupTimer);
+  }
+
+  // If we need to, we can use this to tell TB
+  // that the upload is aborted.
+  const abortController = new AbortController();
+
+  // Add the file info to the queue.
+  uploadInfoQueue.push({
+    id,
+    name,
+    data,
+  });
+
+  // Create a new Promise for this upload.
+  // This is the one we'll return from this callback.
+  // Store the resolve/reject functions as well
+  // as a means to signal that the upload is aborted.
+  // Later on, when the upload is either finished or has failed,
+  // we'll either call:
+  // - resolve()
+  // - reject() and abortController.abort()
+  const uploadPromise = new Promise((resolve, reject) => {
+    uploadPromiseMap.set(id, {
+      resolve,
+      reject,
+      abortController,
+    });
+  });
+
+  // Since we just got a new upload, we need to start a new
+  // popupTimer.
+  popupTimer = setTimeout(openUnifiedPopup, 250);
+
+  // Return the promise for this upload;
+  return uploadPromise;
+}
 
 /**
  * Opens a single popup window for all queued files.
@@ -296,7 +296,11 @@ const THUNDERMAIL_HOST = `mail.${!isProd ? 'stage-' : ''}thundermail.com`;
 const THUNDERMAIL_DISPLAY_NAME = 'Thundermail';
 
 // Handle all messages from popup.
-browser.runtime.onMessage.addListener(async (message, sender) => {
+export async function onMessage(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  message: any,
+  sender?: browser.runtime.MessageSender
+) {
   let ftueResponse = null;
 
   const { email, name, token } = message;
@@ -634,10 +638,10 @@ browser.runtime.onMessage.addListener(async (message, sender) => {
   return new Promise((resolve) => {
     resolve(true);
   });
-});
+}
 
 // Listen for when our popup window is closed.
-browser.windows.onRemoved.addListener((windowId) => {
+export function onWindowRemoved(windowId: number) {
   if (windowId === popupWindowId) {
     console.log(`[onRemoved] Popup window closed.`);
     popupWindowId = null;
@@ -645,10 +649,10 @@ browser.windows.onRemoved.addListener((windowId) => {
     // If the window is closed before uploads complete, we consider it an abort.
     rejectAllInQueue(new Error('Popup window was closed prematurely.'));
   }
-});
+}
 
 // Listen for upload abort.
-browser.cloudFile.onFileUploadAbort.addListener((_, id) => {
+export function onFileUploadAbort(_account: unknown, id: number) {
   const uploadInfo = uploadPromiseMap.get(id);
   if (uploadInfo && uploadInfo.abortController) {
     console.log(`aborting upload:`);
@@ -658,7 +662,7 @@ browser.cloudFile.onFileUploadAbort.addListener((_, id) => {
     // uploadPromiseMap.delete(id);
     uploadInfo.abortController.abort();
   }
-});
+}
 
 /**
  * Add-On to Web — Step 1: Initiate an add-on-driven login.
@@ -799,25 +803,25 @@ async function addThundermailToken(
   }
 }
 
-function initStorageWatcher() {
-  browser.storage.onChanged.addListener(async (changes) => {
-    if (changes[STORAGE_KEY_AUTH]) {
-      if (changes[STORAGE_KEY_AUTH].newValue === undefined) {
-        try {
-          await browser.storage.local.remove(STORAGE_KEY_AUTH);
-          browser.runtime.sendMessage({
-            type: SIGN_OUT,
-          });
-        } catch {
-          console.error(`Error during sign-out cleanup in background.js`);
-        }
+export async function onStorageChanged(
+  changes: Record<string, browser.storage.StorageChange>
+) {
+  if (changes[STORAGE_KEY_AUTH]) {
+    if (changes[STORAGE_KEY_AUTH].newValue === undefined) {
+      try {
+        await browser.storage.local.remove(STORAGE_KEY_AUTH);
+        browser.runtime.sendMessage({
+          type: SIGN_OUT,
+        });
+      } catch {
+        console.error(`Error during sign-out cleanup in background.js`);
       }
-      // Optionally, we can check if they've just logged in:
-      // typeof changes[STORAGE_KEY_AUTH].newValue === 'object'
-      // In which case, we could shift some logic from the onMessage handler
-      // to this function.
     }
-  });
+    // Optionally, we can check if they've just logged in:
+    // typeof changes[STORAGE_KEY_AUTH].newValue === 'object'
+    // In which case, we could shift some logic from the onMessage handler
+    // to this function.
+  }
 }
 
 // ==============================================
@@ -825,43 +829,35 @@ function initStorageWatcher() {
 // When a Thundermail account is created through the Hub, the experiment API
 // fires onAccountAdded with the OIDC token so we can log the add-on in
 // automatically without requiring a second login through the web UI.
-function initAccountHubListener() {
-  // The experiment API may be unavailable in some builds/contexts. Degrade
-  // gracefully (Accounts Hub auto-login is simply disabled) instead of
-  // throwing -- this now runs before the cloud file gate in main(), so a
-  // throw here would abort startup and skip that gate entirely.
-  if (!browser.AccountHub?.onAccountAdded?.addListener) {
-    console.warn(
-      '[AccountHub] browser.AccountHub.onAccountAdded unavailable; ' +
-        'Accounts Hub auto-login disabled.'
-    );
-    return;
+export async function onAccountAdded({
+  token,
+  email,
+}: {
+  token: string;
+  email: string;
+}) {
+  console.log(
+    `[AccountHub] onAccountAdded fired for ${email}. Logging in add-on.`
+  );
+
+  // Ensure the OAuth2 token is registered against the TB mail account.
+  try {
+    await addThundermailToken(token, email, THUNDERMAIL_HOST);
+  } catch (e) {
+    console.error('[AccountHub] Failed to store OIDC token:', e);
   }
 
-  browser.AccountHub.onAccountAdded.addListener(async ({ token, email }) => {
-    console.log(
-      `[AccountHub] onAccountAdded fired for ${email}. Logging in add-on.`
-    );
+  // Update the add-on menu to reflect the logged-in state.
+  menuLoggedIn({ username: email });
 
-    // Ensure the OAuth2 token is registered against the TB mail account.
-    try {
-      await addThundermailToken(token, email, THUNDERMAIL_HOST);
-    } catch (e) {
-      console.error('[AccountHub] Failed to store OIDC token:', e);
-    }
-
-    // Update the add-on menu to reflect the logged-in state.
-    menuLoggedIn({ username: email });
-
-    // Trigger Add-On to Web: stage the token in storage and open /addon-auth.
-    // AccountHub provides a refresh token only; authenticateWithAddonToken
-    // will exchange it for a full token set via signinSilent.
-    try {
-      await triggerAddonLogin({ refresh_token: token });
-    } catch (e) {
-      console.error('[AccountHub] Failed to trigger addon login:', e);
-    }
-  });
+  // Trigger Add-On to Web: stage the token in storage and open /addon-auth.
+  // AccountHub provides a refresh token only; authenticateWithAddonToken
+  // will exchange it for a full token set via signinSilent.
+  try {
+    await triggerAddonLogin({ refresh_token: token });
+  } catch (e) {
+    console.error('[AccountHub] Failed to trigger addon login:', e);
+  }
 }
 
 // ==============================================
@@ -870,50 +866,31 @@ function initAccountHubListener() {
 // browser.thundermailTelemetry experiment API, so it can't observe the pref itself. We
 // watch it here and push changes through the token-bridge so telemetry can
 // start/stop at runtime without a reload.
-function initTelemetryListener() {
-  // The experiment API may be unavailable in some builds/contexts. Degrade
-  // gracefully (runtime pref-change broadcast is simply disabled) instead of
-  // throwing and aborting the rest of background initialization.
-  if (!browser.thundermailTelemetry?.onChanged?.addListener) {
-    console.warn(
-      '[Telemetry] browser.thundermailTelemetry.onChanged unavailable; ' +
-        'runtime telemetry pref-change broadcast disabled.'
-    );
-    return;
-  }
-
-  browser.thundermailTelemetry.onChanged.addListener(async (enabled) => {
-    // Only notify our own Send dashboard tabs — the token-bridge is injected on
-    // <all_urls>, so broadcasting to every tab would leak the change to
-    // unrelated web pages.
-    const tabs = await browser.tabs.query({});
-    tabs.forEach((tab) => {
-      if (tab.id && tab.url?.startsWith(BASE_URL)) {
-        browser.tabs
-          .sendMessage(tab.id, {
-            type: TELEMETRY_STATE_CHANGED,
-            enabled,
-          })
-          .catch(() => {
-            // Ignore tabs that can't receive messages.
-          });
-      }
-    });
+export async function onTelemetryChanged(enabled: boolean) {
+  // Only notify our own Send dashboard tabs — the token-bridge is injected on
+  // <all_urls>, so broadcasting to every tab would leak the change to
+  // unrelated web pages.
+  const tabs = await browser.tabs.query({});
+  tabs.forEach((tab) => {
+    if (tab.id && tab.url?.startsWith(BASE_URL)) {
+      browser.tabs
+        .sendMessage(tab.id, {
+          type: TELEMETRY_STATE_CHANGED,
+          enabled,
+        })
+        .catch(() => {
+          // Ignore tabs that can't receive messages.
+        });
+    }
   });
 }
 
-(async function main() {
+// background-entry.ts registers every browser.* listener and calls main() once this
+// module has loaded.
+export async function main() {
   // Not awaited: Sentry must never delay startup (#1278).
   void gateSentryOnTelemetry();
   await checkAndUninstallIfDeprecated();
-  // These three only register listeners and don't depend on the login state.
-  // They go before anything that awaits: the getLoginState() read below can
-  // spend ~1.25s retrying while storage is slow to come up (see readStoredAuth
-  // in menu.ts), and an Accounts Hub sign-in landing in that window must not
-  // be missed.
-  initStorageWatcher();
-  initAccountHubListener();
-  initTelemetryListener();
   // The menu is labelled once, so the locale has to be settled first. The
   // bundles are files inside the extension, so this is a local read, and a
   // failure leaves the en-US bundle in place.
@@ -949,6 +926,4 @@ function initTelemetryListener() {
       );
       break;
   }
-})().catch((error) => {
-  console.error('Error initializing background.js', error);
-});
+}

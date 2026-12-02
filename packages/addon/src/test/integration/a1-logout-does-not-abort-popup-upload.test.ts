@@ -16,7 +16,13 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resolveNextWindowCreate, type FakeHost } from './fakeThunderbirdHost';
-import { ADDON_ROOT, setupHost, stubContext, teardownHost } from './testHelpers';
+import {
+  ADDON_ROOT,
+  loadBackground,
+  setupHost,
+  stubContext,
+  teardownHost,
+} from './testHelpers';
 
 const POPUP_FILE_LIST_PATH = resolve(
   ADDON_ROOT,
@@ -36,7 +42,7 @@ describe('A1: SIGN_OUT aborts in-flight uploads and notifies the popup', () => {
 
   it('FIXED: an in-flight uploadPromiseMap entry is rejected by SIGN_OUT, and a SIGN_OUT message is broadcast', async () => {
     const bg = stubContext(host);
-    await import('../../background');
+    await loadBackground();
 
     // Open a popup and get it mid-upload (POPUP_READY has fired, upload
     // promise is pending in uploadPromiseMap -- this is the exact state an
@@ -55,9 +61,11 @@ describe('A1: SIGN_OUT aborts in-flight uploads and notifies the popup', () => {
     await bg.deliverMessage({ type: 'POPUP_READY' });
 
     (bg.browser.runtime.sendMessage as ReturnType<typeof vi.fn>).mockClear();
-    (bg.browser.CloudFileAccounts.unregisterProvider as ReturnType<
-      typeof vi.fn
-    >).mockClear();
+    (
+      bg.browser.CloudFileAccounts.unregisterProvider as ReturnType<
+        typeof vi.fn
+      >
+    ).mockClear();
 
     let settled = false;
     upload.then(
@@ -78,9 +86,9 @@ describe('A1: SIGN_OUT aborts in-flight uploads and notifies the popup', () => {
     // SIGN_OUT's other side effects (unchanged from the original handler):
     // the cloud-file provider must still be unregistered once, so a
     // signed-out profile matches the fresh-install baseline.
-    expect(bg.browser.CloudFileAccounts.unregisterProvider).toHaveBeenCalledTimes(
-      1
-    );
+    expect(
+      bg.browser.CloudFileAccounts.unregisterProvider
+    ).toHaveBeenCalledTimes(1);
     // FIX: SIGN_OUT now also broadcasts a SIGN_OUT message out to other
     // contexts (popup/web tab) so they can flip their UI state.
     expect(bg.browser.runtime.sendMessage).toHaveBeenCalledWith(

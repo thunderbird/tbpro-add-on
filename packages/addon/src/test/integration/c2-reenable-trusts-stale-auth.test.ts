@@ -30,7 +30,12 @@
 import { STORAGE_KEY_AUTH } from '@send-frontend/lib/const';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type FakeHost } from './fakeThunderbirdHost';
-import { setupHost, stubContext, teardownHost } from './testHelpers';
+import {
+  loadBackground,
+  setupHost,
+  stubContext,
+  teardownHost,
+} from './testHelpers';
 
 describe('C2: add-on re-enable trusts stale STORAGE_KEY_AUTH without backend revalidation', () => {
   let host: FakeHost;
@@ -60,7 +65,7 @@ describe('C2: add-on re-enable trusts stale STORAGE_KEY_AUTH without backend rev
 
     // Simulate re-enable: this is functionally identical to a cold start --
     // the add-on's background page re-runs main() from scratch.
-    await import('../../background');
+    await loadBackground();
 
     // THE BUG: getLoginState() trusted the stale refresh_token's mere
     // presence and returned isLoggedIn: true purely from local storage, so

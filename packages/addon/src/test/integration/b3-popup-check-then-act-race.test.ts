@@ -22,11 +22,13 @@
  * against a real Thunderbird window manager.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { resolveNextWindowCreate, type FakeHost } from './fakeThunderbirdHost';
 import {
-  resolveNextWindowCreate,
-  type FakeHost,
-} from './fakeThunderbirdHost';
-import { setupHost, stubContext, teardownHost } from './testHelpers';
+  loadBackground,
+  setupHost,
+  stubContext,
+  teardownHost,
+} from './testHelpers';
 
 describe('B3: openUnifiedPopup() check-then-act race can open two popups', () => {
   let host: FakeHost;
@@ -41,7 +43,7 @@ describe('B3: openUnifiedPopup() check-then-act race can open two popups', () =>
 
   it('CONFIRMED BUG: two near-simultaneous onFileUpload events can both pass the popupWindowId guard', async () => {
     const bg = stubContext(host);
-    await import('../../background');
+    await loadBackground();
 
     // First file triggers the first popupTimer -> openUnifiedPopup() call.
     bg.triggerFileUpload({ id: 1, name: 'a.txt', data: new Blob(['a']) });

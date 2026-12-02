@@ -15,6 +15,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { closeWindow, type FakeHost } from './fakeThunderbirdHost';
 import {
   attachAndOpenPopup,
+  loadBackground,
   setupHost,
   stubContext,
   teardownHost,
@@ -33,7 +34,7 @@ describe('Happy path: sequential multi-file reuse across popup sessions', () => 
 
   it('completes file 1 in one popup session, then correctly opens a fresh popup and completes file 2', async () => {
     const bg = stubContext(host);
-    await import('../../background');
+    await loadBackground();
 
     // --- Session 1: file 1 ---
     const { upload: upload1, popupWindow: popup1 } = await attachAndOpenPopup(

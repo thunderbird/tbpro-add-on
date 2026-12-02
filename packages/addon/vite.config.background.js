@@ -46,7 +46,7 @@ export default defineConfig(({ mode }) => {
     build: {
       lib: {
         entry: fileURLToPath(
-          new URL('src/background.ts', import.meta.url)
+          new URL('src/background-entry.ts', import.meta.url)
         ),
         name: 'ExtensionBackground',
         // Emit ES modules with a .mjs extension. Thunderbird's static

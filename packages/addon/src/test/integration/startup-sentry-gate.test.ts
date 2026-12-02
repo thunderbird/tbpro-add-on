@@ -5,7 +5,12 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type FakeHost } from './fakeThunderbirdHost';
-import { setupHost, stubContext, teardownHost } from './testHelpers';
+import {
+  loadBackground,
+  setupHost,
+  stubContext,
+  teardownHost,
+} from './testHelpers';
 
 const sentry = vi.hoisted(() => ({
   initSentry: vi.fn(),
@@ -28,7 +33,7 @@ describe('Background startup: Sentry follows the telemetry pref', () => {
   it('starts Sentry without an app when telemetry is enabled', async () => {
     const bg = stubContext(host);
     bg.browser.thundermailTelemetry.isTelemetryEnabled.mockResolvedValue(true);
-    await import('../../background');
+    await loadBackground();
     await vi.waitFor(() =>
       expect(sentry.initSentry).toHaveBeenCalledWith(undefined)
     );
@@ -39,7 +44,7 @@ describe('Background startup: Sentry follows the telemetry pref', () => {
     bg.browser.thundermailTelemetry.isTelemetryEnabled.mockReturnValue(
       new Promise(() => {})
     );
-    await import('../../background');
+    await loadBackground();
     await vi.waitFor(() =>
       expect(bg.browser.TBProMenu.create).toHaveBeenCalled()
     );

@@ -19,6 +19,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type FakeHost } from './fakeThunderbirdHost';
 import {
   attachAndOpenPopup,
+  loadBackground,
   setupHost,
   stubContext,
   teardownHost,
@@ -38,7 +39,7 @@ describe('Happy path: full upload golden path', () => {
 
   it('attach -> popup opens -> FILE_LIST delivered -> upload completes -> promise resolves with the share URL', async () => {
     const bg = stubContext(host);
-    await import('../../background');
+    await loadBackground();
 
     const { upload, popupWindow } = await attachAndOpenPopup(host, bg, {
       id: 1,
@@ -77,9 +78,11 @@ describe('Happy path: full upload golden path', () => {
 
   it('a passphrase-bearing (hash) URL triggers the add-password API call with the right link id and hash', async () => {
     const bg = stubContext(host);
-    await import('../../background');
+    await loadBackground();
     const { api } = useApiStore();
-    const apiCallSpy = vi.spyOn(api, 'call').mockResolvedValue({ success: true });
+    const apiCallSpy = vi
+      .spyOn(api, 'call')
+      .mockResolvedValue({ success: true });
 
     const { upload } = await attachAndOpenPopup(host, bg, {
       id: 2,
@@ -105,9 +108,11 @@ describe('Happy path: full upload golden path', () => {
 
   it('a plain (non-passphrase) URL does NOT trigger the add-password API call', async () => {
     const bg = stubContext(host);
-    await import('../../background');
+    await loadBackground();
     const { api } = useApiStore();
-    const apiCallSpy = vi.spyOn(api, 'call').mockResolvedValue({ success: true });
+    const apiCallSpy = vi
+      .spyOn(api, 'call')
+      .mockResolvedValue({ success: true });
 
     const { upload } = await attachAndOpenPopup(host, bg, {
       id: 3,

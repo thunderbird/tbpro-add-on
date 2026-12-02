@@ -41,7 +41,16 @@ export function stubContext(
 }
 
 /**
- * Drives background.ts's onFileUpload -> popupTimer(250ms) -> windows.create()
+ * Loads the background the way Thunderbird does: the entry registers the
+ * forwarding listeners, then the app chunk loads and main() starts.
+ */
+export async function loadBackground(): Promise<void> {
+  const { appReady } = await import('../../background-entry');
+  await appReady;
+}
+
+/**
+ * Drives background-app.ts's onFileUpload -> popupTimer(250ms) -> windows.create()
  * -> POPUP_READY handshake through to the point where FILE_LIST has been
  * sent, exactly as real Thunderbird + the real popup would. Requires
  * `setupHost({ fakeTimers: true })`.

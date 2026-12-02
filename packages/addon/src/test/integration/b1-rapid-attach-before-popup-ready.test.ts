@@ -19,7 +19,12 @@ import {
   resolveNextWindowCreate,
   type FakeHost,
 } from './fakeThunderbirdHost';
-import { setupHost, stubContext, teardownHost } from './testHelpers';
+import {
+  loadBackground,
+  setupHost,
+  stubContext,
+  teardownHost,
+} from './testHelpers';
 
 describe('B1: rapid onFileUpload bursts drop a second batch silently', () => {
   let host: FakeHost;
@@ -34,7 +39,7 @@ describe('B1: rapid onFileUpload bursts drop a second batch silently', () => {
 
   it('CONFIRMED BUG: second onFileUpload burst after popup already drained the queue is lost', async () => {
     const bg = stubContext(host);
-    await import('../../background');
+    await loadBackground();
 
     // First burst: one file attached, triggers popupTimer.
     const firstUpload = bg.triggerFileUpload({
@@ -91,9 +96,7 @@ describe('B1: rapid onFileUpload bursts drop a second batch silently', () => {
     ).mock.calls.filter(([msg]) => msg?.type === 'FILE_LIST');
     expect(fileListCalls).toHaveLength(1); // only the first batch was ever delivered
     expect(
-      fileListCalls.some(([msg]) =>
-        msg.files.some((f: any) => f.id === 2)
-      )
+      fileListCalls.some(([msg]) => msg.files.some((f: any) => f.id === 2))
     ).toBe(false); // file 2 was never included in any FILE_LIST
 
     // File 2's promise is left pending in uploadPromiseMap with no consumer.

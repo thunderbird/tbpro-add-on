@@ -13,6 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type FakeBrowserContext, type FakeHost } from './fakeThunderbirdHost';
 import {
   attachAndOpenPopup,
+  loadBackground,
   setupHost,
   stubContext,
   teardownHost,
@@ -50,7 +51,7 @@ describe('Happy path: the popup asks background.ts for its files once', () => {
 
   it('keeps the attached file when the configuration query refetches', async () => {
     const bg = stubContext(host);
-    await import('../../background');
+    await loadBackground();
     await attachAndOpenPopup(host, bg, {
       id: 1,
       name: 'report.pdf',

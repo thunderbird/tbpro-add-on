@@ -9,7 +9,12 @@
 import { BASE_URL } from '@send-frontend/apps/common/constants';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { type FakeHost } from './fakeThunderbirdHost';
-import { setupHost, stubContext, teardownHost } from './testHelpers';
+import {
+  loadBackground,
+  setupHost,
+  stubContext,
+  teardownHost,
+} from './testHelpers';
 
 describe('Happy path: clean logout with no in-flight work', () => {
   let host: FakeHost;
@@ -61,7 +66,7 @@ describe('Happy path: clean logout with no in-flight work', () => {
 
   it('SIGN_OUT message end-to-end: background unregisters the cloud file provider with no error', async () => {
     const bg = stubContext(host);
-    await import('../../background');
+    await loadBackground();
 
     await bg.deliverMessage({ type: 'SIGN_OUT' });
 

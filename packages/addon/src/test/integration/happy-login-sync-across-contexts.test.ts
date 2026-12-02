@@ -16,7 +16,12 @@
 import { OIDC_USER, STORAGE_KEY_AUTH } from '@send-frontend/lib/const';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type FakeHost } from './fakeThunderbirdHost';
-import { setupHost, stubContext, teardownHost } from './testHelpers';
+import {
+  loadBackground,
+  setupHost,
+  stubContext,
+  teardownHost,
+} from './testHelpers';
 
 describe('Happy path: clean login sync across contexts', () => {
   let host: FakeHost;
@@ -31,7 +36,7 @@ describe('Happy path: clean login sync across contexts', () => {
 
   it('a single OIDC_USER message stores auth, updates the menu, and is visible to a second context via storage.onChanged', async () => {
     const bg = stubContext(host);
-    await import('../../background');
+    await loadBackground();
 
     // A second, independent context (e.g. the popup) is watching auth
     // state the same way real code does -- via storage.onChanged.
@@ -47,7 +52,11 @@ describe('Happy path: clean login sync across contexts', () => {
       expires_at: Math.floor(Date.now() / 1000) + 3600,
     };
 
-    await bg.deliverMessage({ type: OIDC_USER, user, email: 'user@example.com' });
+    await bg.deliverMessage({
+      type: OIDC_USER,
+      user,
+      email: 'user@example.com',
+    });
 
     // Background persisted the full user object under STORAGE_KEY_AUTH.
     const stored = await bg.browser.storage.local.get(STORAGE_KEY_AUTH);

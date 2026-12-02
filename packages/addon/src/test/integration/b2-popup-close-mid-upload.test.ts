@@ -29,7 +29,12 @@ import {
   resolveNextWindowCreate,
   type FakeHost,
 } from './fakeThunderbirdHost';
-import { setupHost, stubContext, teardownHost } from './testHelpers';
+import {
+  loadBackground,
+  setupHost,
+  stubContext,
+  teardownHost,
+} from './testHelpers';
 
 describe('B2: popup close mid-upload aborts background bookkeeping but not the network request', () => {
   let host: FakeHost;
@@ -56,7 +61,7 @@ describe('B2: popup close mid-upload aborts background bookkeeping but not the n
 
     try {
       const bg = stubContext(host);
-      await import('../../background');
+      await loadBackground();
 
       const upload = bg.triggerFileUpload({
         id: 1,
