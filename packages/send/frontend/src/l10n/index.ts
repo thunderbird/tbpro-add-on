@@ -1,5 +1,5 @@
 import type { FluentBundle, FluentVariable } from '@fluent/bundle';
-import * as Sentry from '@sentry/vue';
+import * as Sentry from '@send-frontend/lib/sentry-lazy';
 import dayjs from 'dayjs';
 import { computed, shallowReadonly, shallowRef } from 'vue';
 import { defaultBundle, loadBundle } from './bundles';

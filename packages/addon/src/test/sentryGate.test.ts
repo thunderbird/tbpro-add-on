@@ -53,11 +53,11 @@ describe('gateSentryOnTelemetry', () => {
     sentry.initSentry.mockClear();
 
     emit(false);
-    expect(sentry.closeSentry).toHaveBeenCalledOnce();
+    await vi.waitFor(() => expect(sentry.closeSentry).toHaveBeenCalledOnce());
     expect(sentry.initSentry).not.toHaveBeenCalled();
 
     emit(true);
-    expect(sentry.initSentry).toHaveBeenCalledOnce();
+    await vi.waitFor(() => expect(sentry.initSentry).toHaveBeenCalledOnce());
   });
 
   it('lets a change during the initial read win over the stale result', async () => {

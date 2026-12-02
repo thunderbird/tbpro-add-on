@@ -10,7 +10,7 @@ import { ApiCallFailure, ApiConnection } from '@send-frontend/lib/api';
 import { NamedBlob, sendBlob } from '@send-frontend/lib/filesync';
 import { Keychain } from '@send-frontend/lib/keychain';
 import { UserType } from '@send-frontend/types';
-import * as Sentry from '@sentry/vue';
+import * as Sentry from '@send-frontend/lib/sentry-lazy';
 import { MAX_CONCURRENT_PARTS, SPLIT_SIZE } from './const';
 import {
   hashFiles,
