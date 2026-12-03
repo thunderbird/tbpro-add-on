@@ -142,21 +142,24 @@ export class EncryptedFilesPage {
     });
   }
 
-  async downloadFileAndExpectDownload(uploadFixture: UploadFixture) {
+  async downloadFileAndExpectDownload(
+    uploadFixture: UploadFixture,
+    useBrowserStackAndroidSignal = false
+  ) {
     const fileRow = this.fileRow(uploadFixture.fileName);
 
     await expect(fileRow).toBeVisible();
     await fileRow.scrollIntoViewIfNeeded();
-    await fileRow.click({ force: true });
     await fileRow.getByRole('button').first().click({ force: true });
 
     await this.page.waitForTimeout(TIMEOUT_1_SECOND); // mostly so captured on browserstack video
     await expect(this.page.getByRole('heading', { name: 'Before you download' })).toBeVisible();
 
-    const downloadPromise = this.page.waitForEvent('download');
-    await this.page.getByTestId('confirm-download').click();
-
-    await expectDownloadMatchesFixture(await downloadPromise, uploadFixture);
+    await this.expectDownloadFromButton(
+      uploadFixture,
+      this.page.getByTestId('confirm-download'),
+      useBrowserStackAndroidSignal
+    );
   }
 
   async downloadFileFromInfoPanelAndExpectDownload(
@@ -173,7 +176,7 @@ export class EncryptedFilesPage {
     await this.scrollFileRowClearOfUploadBar(fileRow);
     // Do not force this click. If the upload area still covers the row, a normal
     // click reports the overlap instead of opening the native file chooser.
-    await fileRow.click();
+    await fileRow.getByText(fileName, { exact: true }).click();
 
     const fileInfoPanel = this.fileInfoPanel();
     await expect(fileInfoPanel.getByText(fileName, { exact: true })).toBeVisible({
@@ -181,11 +184,21 @@ export class EncryptedFilesPage {
     });
 
     // The deployed app does not expose a test ID or accessible name for this
-    // control. Download is the first footer icon and Delete is the last, so
-    // target the first SVG; its click handler starts the download directly.
+    // control. Download is the first footer icon and Delete is the last.
     const downloadButton = fileInfoPanel.locator('footer button svg').first();
     await expect(downloadButton).toBeVisible();
 
+    await this.expectDownloadFromButton(uploadFixture, downloadButton, useBrowserStackAndroidSignal);
+
+    // Close the info panel so the file list is available to cleanup.
+    await this.closeFileInfoPanelIfOpen();
+  }
+
+  private async expectDownloadFromButton(
+    uploadFixture: UploadFixture,
+    downloadButton: Locator,
+    useBrowserStackAndroidSignal: boolean
+  ) {
     if (useBrowserStackAndroidSignal) {
       // BROWSERSTACK ANDROID PATH: real Android Chrome downloads the file, but
       // BrowserStack does not forward that device download as Playwright's
@@ -194,27 +207,28 @@ export class EncryptedFilesPage {
       // Send clicking its generated <a download> link instead. That is the
       // page-side action which immediately hands the file to Android Chrome.
       await expectGeneratedDownloadIsTriggered(this.page, downloadButton);
-    } else {
-      // PIXEL VIEWPORT PATH: the emulated browser reports Playwright download
-      // events normally. Send must first fetch and decrypt the complete file,
-      // so allow longer than the suite's 10-second action timeout.
-      // Register the listener before the single click; clicking twice would
-      // start duplicate downloads and hide a real application failure.
-      const [download] = await Promise.all([
-        this.page.waitForEvent('download', { timeout: TIMEOUT_60_SECONDS }),
-        downloadButton.click(),
-      ]);
-
-      await expectDownloadMatchesFixture(download, uploadFixture);
+      return;
     }
 
-    // The mobile info panel is a full-screen overlay. Close it after the
-    // download so the file list is available to the cleanup path below.
-    await fileInfoPanel.getByTestId('close-file-info').click();
-    await expect(fileInfoPanel).not.toBeVisible();
+    // Send must fetch and decrypt the complete file before the download event.
+    const [download] = await Promise.all([
+      this.page.waitForEvent('download', { timeout: TIMEOUT_60_SECONDS }),
+      downloadButton.click(),
+    ]);
+
+    await expectDownloadMatchesFixture(download, uploadFixture);
   }
 
   async deleteUploadedFiles(fileNames: string[], useInfoPanel = false) {
+    // A failed download may leave its modal in front of the file controls.
+    const closeDownloadDialog = this.page.getByRole('dialog').getByRole('button', {
+      name: 'Close',
+      exact: true,
+    });
+    if (await closeDownloadDialog.isVisible()) {
+      await closeDownloadDialog.click();
+    }
+
     for (const fileName of fileNames) {
       if (useInfoPanel) {
         // MOBILE PATH: row action buttons are intentionally not rendered on
@@ -245,11 +259,7 @@ export class EncryptedFilesPage {
 
     // Cleanup may begin after a failed assertion left another file's mobile
     // info panel open. Dismiss it first so it cannot intercept the row click.
-    const openFileInfoPanel = this.fileInfoPanel();
-    if (await openFileInfoPanel.isVisible()) {
-      await openFileInfoPanel.getByTestId('close-file-info').click();
-      await expect(openFileInfoPanel).not.toBeVisible();
-    }
+    await this.closeFileInfoPanelIfOpen();
 
     if (!(await fileRow.isVisible())) {
       return;
@@ -258,7 +268,8 @@ export class EncryptedFilesPage {
     // MOBILE PATH: explicitly position the row above the fixed upload area,
     // then open the info panel where mobile file actions are exposed.
     await this.scrollFileRowClearOfUploadBar(fileRow);
-    await fileRow.click();
+    // Clicking the row center can hit a row action on wider viewports.
+    await fileRow.getByText(fileName, { exact: true }).click();
 
     const fileInfoPanel = this.fileInfoPanel();
     await expect(fileInfoPanel.getByText(fileName, { exact: true })).toBeVisible({

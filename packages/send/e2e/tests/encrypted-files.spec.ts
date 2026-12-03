@@ -17,7 +17,8 @@ test.describe('encrypted files', () => {
     tag: [PLAYWRIGHT_TAG_DESKTOP_NIGHTLY, PLAYWRIGHT_TAG_MOBILE_NIGHTLY],
   }, async ({ page }, testInfo) => {
     const isMobile = isMobileProject(testInfo.project.name);
-    const isBrowserStackAndroid = testInfo.project.name === 'android-chrome';
+    const isGalaxyTab = testInfo.project.name === 'android-galaxy-tab';
+    const isAndroidPhone = testInfo.project.name === 'android-chrome';
 
     if (isMobile) {
       test.setTimeout(FIVE_MINUTES);
@@ -49,13 +50,13 @@ test.describe('encrypted files', () => {
       // Cover both upload entry points: native file chooser and drag/drop.
       await encryptedFilesPage.uploadFileWithFilePicker(filePickerFixture);
       await encryptedFilesPage.uploadFileWithDragAndDrop(dragDropFixture);
-      if (isMobile) {
+      if (isMobile && !isGalaxyTab) {
         await encryptedFilesPage.downloadFileFromInfoPanelAndExpectDownload(
           filePickerFixture,
-          isBrowserStackAndroid
+          isAndroidPhone
         );
       } else {
-        await encryptedFilesPage.downloadFileAndExpectDownload(filePickerFixture);
+        await encryptedFilesPage.downloadFileAndExpectDownload(filePickerFixture, isGalaxyTab);
       }
     } finally {
       // Keep the shared test account tidy even if a later upload assertion fails.

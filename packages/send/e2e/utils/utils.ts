@@ -13,6 +13,7 @@ import {
 const MOBILE_PROJECT_NAMES = new Set([
   'Google-Pixel-7-View',
   'android-chrome',
+  'android-galaxy-tab',
 ]);
 
 export const isMobileProject = (projectName: string) =>
