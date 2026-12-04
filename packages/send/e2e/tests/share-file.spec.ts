@@ -9,7 +9,11 @@ import { DashboardPage } from '../pages/dashboard-page';
 import { EncryptedFilesPage } from '../pages/encrypted-files-page';
 import { ShareFilePage } from '../pages/share-file-page';
 import { createUniquePngUploadFixture } from '../utils/upload-files';
-import { isMobileProject, signInAndRestoreSendKey } from '../utils/utils';
+import {
+  isBrowserStackAndroidProject,
+  isMobileProject,
+  signInAndRestoreSendKey,
+} from '../utils/utils';
 
 const FIVE_MINUTES = 5 * 60 * 1000;
 
@@ -20,7 +24,7 @@ test('share file: create share link, incorrect password, download, and revoke', 
   ],
 }, async ({ page, context }, testInfo) => {
   const isMobile = isMobileProject(testInfo.project.name);
-  const isBrowserStackAndroid = testInfo.project.name === 'android-chrome';
+  const isBrowserStackAndroid = isBrowserStackAndroidProject(testInfo.project.name);
   if (isMobile) {
     test.setTimeout(FIVE_MINUTES);
     await signInAndRestoreSendKey(page);
@@ -84,7 +88,6 @@ test('share file: create share link, incorrect password, download, and revoke', 
       }
     } finally {
       await page.bringToFront();
-      await encryptedFiles.closeFileInfoPanelIfOpen();
       await encryptedFiles.deleteUploadedFiles([fixture.fileName], isMobile);
     }
   }

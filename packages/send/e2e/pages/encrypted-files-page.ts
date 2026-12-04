@@ -228,6 +228,7 @@ export class EncryptedFilesPage {
     if (await closeDownloadDialog.isVisible()) {
       await closeDownloadDialog.click();
     }
+    await this.closeFileInfoPanelIfOpen();
 
     for (const fileName of fileNames) {
       if (useInfoPanel) {
@@ -329,7 +330,7 @@ export class EncryptedFilesPage {
     } else {
       await row.scrollIntoViewIfNeeded();
     }
-    await row.click();
+    await row.getByText(fileName, { exact: true }).click();
     const panel = this.fileInfoPanel();
     await expect(panel.getByText(fileName, { exact: true })).toBeVisible();
     await panel.getByTestId('password-input').fill(password);
