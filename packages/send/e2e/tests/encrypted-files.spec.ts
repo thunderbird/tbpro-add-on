@@ -8,7 +8,11 @@ import {
 import { DashboardPage } from '../pages/dashboard-page';
 import { EncryptedFilesPage } from '../pages/encrypted-files-page';
 import { createUniquePngUploadFixture } from '../utils/upload-files';
-import { isMobileProject, signInAndRestoreSendKey } from '../utils/utils';
+import {
+  isBrowserStackAndroidProject,
+  isMobileProject,
+  signInAndRestoreSendKey,
+} from '../utils/utils';
 
 const FIVE_MINUTES = 5 * 60 * 1000;
 
@@ -17,7 +21,8 @@ test.describe('encrypted files', () => {
     tag: [PLAYWRIGHT_TAG_DESKTOP_NIGHTLY, PLAYWRIGHT_TAG_MOBILE_NIGHTLY],
   }, async ({ page }, testInfo) => {
     const isMobile = isMobileProject(testInfo.project.name);
-    const isBrowserStackAndroid = testInfo.project.name === 'android-chrome';
+    const isGalaxyTab = testInfo.project.name === 'android-galaxy-tab';
+    const isBrowserStackAndroid = isBrowserStackAndroidProject(testInfo.project.name);
 
     if (isMobile) {
       test.setTimeout(FIVE_MINUTES);
@@ -49,13 +54,18 @@ test.describe('encrypted files', () => {
       // Cover both upload entry points: native file chooser and drag/drop.
       await encryptedFilesPage.uploadFileWithFilePicker(filePickerFixture);
       await encryptedFilesPage.uploadFileWithDragAndDrop(dragDropFixture);
-      if (isMobile) {
+      // The Galaxy Tab uses the mobile sign-in flow, but its wider layout
+      // exposes the desktop row Download action and its confirmation dialog.
+      if (isMobile && !isGalaxyTab) {
         await encryptedFilesPage.downloadFileFromInfoPanelAndExpectDownload(
           filePickerFixture,
           isBrowserStackAndroid
         );
       } else {
-        await encryptedFilesPage.downloadFileAndExpectDownload(filePickerFixture);
+        await encryptedFilesPage.downloadFileAndExpectDownload(
+          filePickerFixture,
+          isBrowserStackAndroid
+        );
       }
     } finally {
       // Keep the shared test account tidy even if a later upload assertion fails.
