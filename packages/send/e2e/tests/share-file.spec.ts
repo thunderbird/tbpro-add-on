@@ -65,6 +65,8 @@ test('share file: create share link, incorrect password, download, and revoke', 
     await recipient.expectAccessDenied('This password is incorrect');
     await recipient.submitPassword(password, isMobile);
     await recipient.expectFileInformationVisible(fixture.fileName);
+    // BrowserStack's Android phone and tablet sessions verify Send's handoff
+    // to Chrome because the native download does not emit a Playwright event.
     await recipient.downloadAndExpectDownload(fixture, isBrowserStackAndroid);
 
     await recipientTab.close();

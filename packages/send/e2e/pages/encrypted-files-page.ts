@@ -150,6 +150,8 @@ export class EncryptedFilesPage {
 
     await expect(fileRow).toBeVisible();
     await fileRow.scrollIntoViewIfNeeded();
+    // Click the row's Download button directly. A preliminary click on the row
+    // can already open the confirmation dialog on the Galaxy Tab.
     await fileRow.getByRole('button').first().click({ force: true });
 
     await this.page.waitForTimeout(TIMEOUT_1_SECOND); // mostly so captured on browserstack video
@@ -174,8 +176,8 @@ export class EncryptedFilesPage {
     // Playwright's scrollIntoViewIfNeeded() treats a row behind that overlay as
     // visible, so always move it to the unobscured center before tapping it.
     await this.scrollFileRowClearOfUploadBar(fileRow);
-    // Do not force this click. If the upload area still covers the row, a normal
-    // click reports the overlap instead of opening the native file chooser.
+    // Click the filename to open file info without triggering a row action.
+    // A normal click also reports any overlap with the upload area.
     await fileRow.getByText(fileName, { exact: true }).click();
 
     const fileInfoPanel = this.fileInfoPanel();
@@ -220,7 +222,8 @@ export class EncryptedFilesPage {
   }
 
   async deleteUploadedFiles(fileNames: string[], useInfoPanel = false) {
-    // A failed download may leave its modal in front of the file controls.
+    // If "Before you download" is still open, dismiss it first. Its overlay
+    // intercepts clicks on the file info panel's Close button.
     const closeDownloadDialog = this.page.getByRole('dialog').getByRole('button', {
       name: 'Close',
       exact: true,
@@ -269,7 +272,8 @@ export class EncryptedFilesPage {
     // MOBILE PATH: explicitly position the row above the fixed upload area,
     // then open the info panel where mobile file actions are exposed.
     await this.scrollFileRowClearOfUploadBar(fileRow);
-    // Clicking the row center can hit a row action on wider viewports.
+    // Click the filename to open file info for deletion. The row center can
+    // hit Download on the Galaxy Tab and leave the confirmation in the way.
     await fileRow.getByText(fileName, { exact: true }).click();
 
     const fileInfoPanel = this.fileInfoPanel();
@@ -330,6 +334,8 @@ export class EncryptedFilesPage {
     } else {
       await row.scrollIntoViewIfNeeded();
     }
+    // On the Galaxy Tab, the row center can hit Download and open a dialog
+    // over the share form. Clicking the filename opens the file info panel.
     await row.getByText(fileName, { exact: true }).click();
     const panel = this.fileInfoPanel();
     await expect(panel.getByText(fileName, { exact: true })).toBeVisible();

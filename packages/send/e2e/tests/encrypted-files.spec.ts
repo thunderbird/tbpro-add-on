@@ -54,6 +54,8 @@ test.describe('encrypted files', () => {
       // Cover both upload entry points: native file chooser and drag/drop.
       await encryptedFilesPage.uploadFileWithFilePicker(filePickerFixture);
       await encryptedFilesPage.uploadFileWithDragAndDrop(dragDropFixture);
+      // The Galaxy Tab uses the mobile sign-in flow, but its wider layout
+      // exposes the desktop row Download action and its confirmation dialog.
       if (isMobile && !isGalaxyTab) {
         await encryptedFilesPage.downloadFileFromInfoPanelAndExpectDownload(
           filePickerFixture,
