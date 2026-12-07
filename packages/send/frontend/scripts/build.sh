@@ -18,13 +18,14 @@ fi
 # Check if environment NODE_ENV has been set to production
 if [ "$NODE_ENV" = "production" ]; then
     echo 'Starting production build 🐧'
+    ### Production ships translations; dev builds run English-only without them.
+    ### Before set-id.ts, so a failure leaves public/manifest.json untouched.
+    "$(dirname "$0")/l10n-build-guard.sh" require || exit 1
     # Pre-build makes sure the ID and name are set on the xpi for prod/stage
     ### Runs for the `web` target too, even though only the XPI cares about the
     ### id: vite's publicDir copies public/manifest.json into dist-web as well,
     ### so skipping it here would change the deployed bundle's contents.
     bun run scripts/set-id.ts
-    ### Production ships translations; dev builds run English-only without them.
-    "$(dirname "$0")/l10n-build-guard.sh" require || exit 1
 else
     echo 'Starting development build 🐣'
 fi
