@@ -50,6 +50,11 @@ jobs:
           filters: |
             backend-changed:
               - 'packages/send/backend/**'
+              # The backend image installs from the root lockfile and workspace
+              # config (standalone-lockfile.sh), so a lockfile-only change is a
+              # backend change.
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
               # - '.github/workflows/merge.yml'
             iac-changed:
               - 'packages/send/pulumi/**'
