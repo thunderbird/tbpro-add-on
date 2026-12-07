@@ -25,7 +25,6 @@ openssl req -x509 -newkey rsa:2048 -nodes -sha256 -days 365 \
   -subj "/CN=localhost" \
   -addext "subjectAltName=DNS:localhost,IP:127.0.0.1,IP:::1" \
   -addext "basicConstraints=critical,CA:FALSE" \
-  -addext "keyUsage=critical,digitalSignature,keyEncipherment" \
   -addext "extendedKeyUsage=serverAuth" \
   -keyout "$key" -out "$crt" 2>/dev/null
 chmod 600 "$key"
