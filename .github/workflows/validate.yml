@@ -55,6 +55,11 @@ jobs:
               - '.github/workflows/validate.yml'
             frontend-changed:
               - 'packages/send/frontend/**'
+              # The translations submodule and the Fluent lint and pin steps
+              # below (#1090) live outside the frontend package.
+              - '.gitmodules'
+              - 'scripts/check-l10n-pin.sh'
+              - '.github/workflows/validate.yml'
             addon-changed:
               - 'packages/addon/**'
 
