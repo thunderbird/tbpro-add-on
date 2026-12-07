@@ -82,7 +82,8 @@ pnpm lint:ftl
 ```
 
 `lint:ftl` runs `scripts/check-ftl.mjs` (syntax, empty values, messages
-without a value, duplicate IDs, unknown terms/messages, symlinked `.ftl` files;
+without a value, duplicate IDs, unknown terms/messages, symlinked or oddly
+named `.ftl` files and locale folders;
 in a translation, a variable en-US lacks or a term or message the translation
 does not define is an error, a missing ID a warning)
 and then `moz-fluent-lint` with the vendored `src/l10n/linter_config.yml`. CI
@@ -108,8 +109,8 @@ the tests do not depend on the pin. Don't add German for new strings there:
 new tests assert on `en-XA` or an inline `FluentResource`, so German is only
 ever written in Pontoon.
 
-**Shipping a locale** = one line in `src/l10n/shipped.mjs` (plus its glob
-pattern in `src/l10n/sources.ts`, which a unit test keeps in step) and a
+**Shipping a locale** = one line in `src/l10n/shipped.mjs` (plus its two file
+paths in `src/l10n/sources.ts`, which a unit test keeps in step) and a
 translations pin bump, after the l10n team approves the locale. The web app,
 the add-on's `_locales` and `lint:ftl` all read that list; locales outside it
 are not even bundled.
