@@ -95,7 +95,9 @@ The submodule is optional for development: without it (`git clone` without
 `--recurse-submodules`) the app and e2e run English-only. To see the
 translations, run `git submodule update --init`. German in unit tests comes
 from a frozen copy in `src/l10n/test-fixtures/de/` (checked by `lint:ftl`), so
-the tests do not depend on the pin.
+the tests do not depend on the pin. Don't add German for new strings there:
+new tests assert on `en-XA` or an inline `FluentResource`, so German is only
+ever written in Pontoon.
 
 **Shipping a locale** = one line in `src/l10n/shipped.mjs` (plus its glob
 pattern in `src/l10n/sources.ts`, which a unit test keeps in step) and a
