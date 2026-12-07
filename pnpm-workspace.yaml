@@ -26,6 +26,10 @@ injectWorkspacePackages: true
 # (minutes). Malicious releases are usually pulled within hours; waiting a week
 # keeps them out of the lockfile. Policy: docs/dependency-remediation/README.md.
 # Exceptions go in minimumReleaseAgeExclude as `name@version`, never bare names.
+# engines.pnpm in package.json requires >=10.16.0, the first pnpm that honours this,
+# plus exactly 10.7.1: the xpi-manifest image that builds the Thundermail release
+# XPI ships it and only installs from the lockfile. Drop the 10.7.1 exception once
+# mozilla-extensions/xpi-manifest#289 is deployed.
 minimumReleaseAge: 10080
 # Fail resolution instead of silently falling back to a too-new version. pnpm 11+
 # does this by default once minimumReleaseAge is set; pin it so pnpm 10 agrees.
