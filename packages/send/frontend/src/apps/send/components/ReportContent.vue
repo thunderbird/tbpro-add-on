@@ -123,13 +123,16 @@ defineProps<ReportProps>();
   margin: 0;
 }
 
-.link {
+/* L10nHtml renders the confirm link outside this component's scope. */
+.link,
+.report-text :deep(a) {
   color: var(--colour-ti-highlight);
   text-decoration: none;
   cursor: pointer;
 }
 
-.link:hover {
+.link:hover,
+.report-text :deep(a:hover) {
   text-decoration: underline;
 }
 
