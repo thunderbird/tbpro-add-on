@@ -62,6 +62,9 @@ jobs:
               - '.github/workflows/validate.yml'
             addon-changed:
               - 'packages/addon/**'
+              # _locales and the add-on's German tests come from these.
+              - 'packages/send/frontend/src/l10n/**'
+              - '.gitmodules'
 
   # When the backend code changes, run these steps
   backend-tests:
@@ -219,7 +222,7 @@ jobs:
           cd packages/send/frontend
           PATH="/tmp/fluent-lint/bin:$PATH" pnpm lint:ftl
 
-      # Warns only; scripts/check-l10n-pin.sh always exits 0.
+      # Fails if the pin is not on l10n main; warns if it trails main.
       - name: Check the translations pin
         run: ./scripts/check-l10n-pin.sh
 

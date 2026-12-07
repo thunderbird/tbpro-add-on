@@ -24,10 +24,16 @@ jobs:
   sync:
     # A manual run from another branch would sync its unmerged en-US.
     if: github.ref == 'refs/heads/main'
+    # L10N_SYNC_TOKEN belongs in this environment, limited to main, not in the
+    # repo's secrets, which any branch's workflow can read (#1387).
+    environment: l10n-sync
     runs-on: ubuntu-24.04
     steps:
+      # main's tip rather than the triggering commit, so re-running an old run
+      # cannot sync older strings over newer ones.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          ref: main
           path: add-on
           persist-credentials: false
 
@@ -75,9 +81,9 @@ jobs:
       - name: Write the PR body
         env:
           REPO: ${{ github.repository }}
-          SHA: ${{ github.sha }}
           BEFORE: ${{ github.event.before }}
         run: |
+          SHA="$(git -C add-on rev-parse HEAD)"
           last="$(git -C l10n log -1 --format=%B -- en-US \
             | sed -n "s|^Source: $REPO@\([0-9a-f]\{40\}\)$|\1|p")"
           from="${last:-$BEFORE}"
@@ -101,6 +107,8 @@ jobs:
         if: env.HAS_TOKEN != 'true'
         run: |
           echo "::notice::L10N_SYNC_TOKEN is not set, so the en-US sync is a dry run (lint only) until #1387 provides it."
+          # Intent-to-add, so new files (no en-US/ on l10n main yet) show too.
+          git -C l10n add --intent-to-add en-US
           git -C l10n diff --stat
           cat "$RUNNER_TEMP/body.md"
 
