@@ -3,15 +3,18 @@
 Manual steps before running `create-release` (see the README's
 "Releasing a new version to production").
 
-- [ ] **German seed is in the pin.** Until
-  [thundermail-add-on-l10n#4](https://github.com/thunderbird/thundermail-add-on-l10n/pull/4)
-  merges and the pin below moves past it, the l10n repo's German is an
-  80-message sample: don't release, or the shipped German is mostly English.
-  Drop this item once that has happened.
+- [ ] **Keep the pin until reviewed German is on l10n `main`.** German comes
+  into the l10n repo as Pontoon pretranslations, reviewed there, not as a
+  commit. Until that German is on `main`, keep the pin at `f2bcb40`: releases
+  ship its 80-message German sample, with the rest in English. The l10n repo
+  may drop its localized files meanwhile, and a pin without `de/` fails the
+  production build. `check-l10n-pin.sh` warns that the pin trails `main`;
+  that's expected until then. Drop this item once reviewed German is pinned.
 - [ ] **Bump the translations pin.** The submodule at
   `packages/send/frontend/src/l10n/locales/translations` is pinned by hand
   (#1090). Run `./scripts/check-l10n-pin.sh` from the repo root. If it warns,
-  open a PR that moves the pin to the l10n repo's `main`:
+  and the item above allows it, open a PR that moves the pin to the l10n
+  repo's `main`:
 
   ```sh
   git submodule update --init packages/send/frontend/src/l10n/locales/translations

@@ -1,6 +1,5 @@
-# Test fixture: frozen copy of the hand-written German seeded into
-# thundermail-add-on-l10n (#1090). Unit tests only; the shipped German comes
-# from the translations submodule.
+# Test fixture: frozen copy of the hand-written German (#1090). Unit tests
+# only; the shipped German comes from the translations submodule.
 
 -send-brand = Thunderbird Send
 -thundermail-brand = Thundermail
