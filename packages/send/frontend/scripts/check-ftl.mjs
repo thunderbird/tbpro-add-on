@@ -158,8 +158,9 @@ export function check(source, locales = {}) {
 }
 
 /**
- * `.ftl` name → text for the files in `dir`. Vite's glob follows symlinks, so
- * a symlinked .ftl would inline any file on the build host: an error.
+ * `.ftl` name → text for the files in `dir`. Vite's glob follows symlinks and
+ * reads a `?` in a file name as a query, so a symlinked .ftl or an unusual
+ * name could inline any file on the build host: both are errors.
  */
 export function readDir(dir, errors) {
   const files = {};
@@ -169,18 +170,23 @@ export function readDir(dir, errors) {
     .sort((a, b) => a.name.localeCompare(b.name));
   for (const d of ftl) {
     const file = path.join(dir, d.name);
-    if (d.isFile()) files[d.name] = fs.readFileSync(file, 'utf8');
-    else errors.push(`${file}: not a regular file`);
+    if (!d.isFile()) errors.push(`${file}: not a regular file`);
+    else if (!/^[\w.-]+$/.test(d.name)) errors.push(`${file}: unusual name`);
+    else files[d.name] = fs.readFileSync(file, 'utf8');
   }
   return files;
 }
 
 /** `<locale>` → files for each shipped locale folder in `dir`. */
-function readLocales(dir, errors, label = (name) => name) {
+export function readLocales(dir, errors, label = (name) => name) {
   const locales = {};
   if (!fs.existsSync(dir)) return locales;
   for (const d of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (!d.isDirectory() || !SHIPPED_LOCALES.includes(d.name)) continue;
+    if (!SHIPPED_LOCALES.includes(d.name)) continue;
+    if (!d.isDirectory()) {
+      errors.push(`${path.join(dir, d.name)}: not a regular directory`);
+      continue;
+    }
     const files = readDir(path.join(dir, d.name), errors);
     if (Object.keys(files).length) locales[label(d.name)] = files;
   }

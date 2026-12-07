@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { check, readDir } from '../../scripts/check-ftl.mjs';
+import { check, readDir, readLocales } from '../../scripts/check-ftl.mjs';
 
 const source = {
   'send.ftl': [
@@ -43,16 +43,33 @@ describe('check-ftl', () => {
     ).toEqual(['en-US/send.ftl:3: empty value in empty']);
   });
 
-  it('fails on a symlinked .ftl, which Vite would inline from anywhere', () => {
+  it('fails on a symlinked .ftl or a query-like name, which Vite would inline from anywhere', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'check-ftl-'));
     try {
       fs.writeFileSync(path.join(dir, 'secret'), 'TOKEN=x\n');
       fs.writeFileSync(path.join(dir, 'send.ftl'), 'a = A\n');
+      fs.writeFileSync(path.join(dir, 'x.js?worker&.ftl'), '# x\n');
       fs.symlinkSync(path.join(dir, 'secret'), path.join(dir, 'addon.ftl'));
       const errors: string[] = [];
       expect(Object.keys(readDir(dir, errors))).toEqual(['send.ftl']);
       expect(errors).toEqual([
         `${path.join(dir, 'addon.ftl')}: not a regular file`,
+        `${path.join(dir, 'x.js?worker&.ftl')}: unusual name`,
+      ]);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('fails on a symlinked shipped-locale folder instead of skipping it', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'check-ftl-'));
+    try {
+      fs.mkdirSync(path.join(dir, 'elsewhere'));
+      fs.symlinkSync(path.join(dir, 'elsewhere'), path.join(dir, 'de'));
+      const errors: string[] = [];
+      expect(readLocales(dir, errors)).toEqual({});
+      expect(errors).toEqual([
+        `${path.join(dir, 'de')}: not a regular directory`,
       ]);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });

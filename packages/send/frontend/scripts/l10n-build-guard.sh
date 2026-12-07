@@ -3,7 +3,7 @@
 ###   require     -- fail unless the submodule holds send.ftl and addon.ftl
 ###                  (the files l10n.toml declares) for every SHIPPED_LOCALES
 ###                  entry, so production cannot ship English, or if it holds
-###                  anything but regular files and directories.
+###                  anything but plainly named regular files and directories.
 ###   dist <dir>  -- fail if anything from the l10n repo (.github/, l10n.toml,
 ###                  raw .ftl) was copied into build output; Vite inlines the
 ###                  .ftl it needs, and Firefox reads a stray folder as a locale.
@@ -22,11 +22,12 @@ require)
             fi
         done
     done
-    # Vite's glob follows symlinks, so a symlinked .ftl would inline whatever
-    # file it points at on the build host (such as .env) into a public chunk.
-    odd="$(find "$TRANSLATIONS" -name .git -prune -o ! -type f ! -type d -print)"
+    # Vite's glob follows symlinks and reads a `?` in a file name as a query,
+    # so either could inline any file on the build host (such as .env) into a
+    # public chunk.
+    odd="$(find "$TRANSLATIONS" -name .git -prune -o \( ! -type f ! -type d -o -name '*[!A-Za-z0-9._-]*' \) -print)"
     if [ -n "$odd" ]; then
-        echo "ERROR: $TRANSLATIONS holds files that are not regular files:" >&2
+        echo "ERROR: $TRANSLATIONS holds symlinks, special files or unusual file names:" >&2
         echo "$odd" >&2
         exit 1
     fi
