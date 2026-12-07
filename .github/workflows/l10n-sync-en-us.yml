@@ -26,7 +26,9 @@ jobs:
     if: github.ref == 'refs/heads/main'
     # L10N_SYNC_TOKEN belongs in this environment, limited to main, not in the
     # repo's secrets, which any branch's workflow can read (#1387).
-    environment: l10n-sync
+    environment:
+      name: l10n-sync
+      deployment: false
     runs-on: ubuntu-24.04
     steps:
       # main's tip rather than the triggering commit, so re-running an old run

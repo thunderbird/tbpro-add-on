@@ -226,6 +226,11 @@ jobs:
       - name: Check the translations pin
         run: ./scripts/check-l10n-pin.sh
 
+      # The production builds' release guard, run here so a pin it rejects
+      # fails before merge rather than in main's builds.
+      - name: Check the translations for the release build
+        run: sh packages/send/frontend/scripts/l10n-build-guard.sh require
+
   # When the addon package code changes, run these steps
   addon-changes:
     needs: detect-changes
