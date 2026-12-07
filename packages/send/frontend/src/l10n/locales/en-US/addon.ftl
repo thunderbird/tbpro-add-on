@@ -34,7 +34,7 @@ addon-menu-back = Back
 # Title of the upload window.
 addon-popup-title = Upload with { -send-brand }
 # Tab title of the add-on management page.
-addon-management-title = TB Pro Addon
+addon-management-title = { -thundermail-brand } Add-on
 
 ## Management page
 

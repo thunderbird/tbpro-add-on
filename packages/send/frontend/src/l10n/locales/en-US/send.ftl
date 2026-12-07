@@ -603,8 +603,7 @@ send-register-button = Register
 send-register-error-mismatch = Passwords do not match
 # Below the sign-in form; the link switches to the registration form (“register” is a verb).
 send-login-or-register = Or <a data-l10n-name="register">register</a>
-# “TB Pro” is a product name; do not translate it.
-send-login-redirecting = Redirecting to TB Pro login…
+send-login-redirecting = Redirecting to { -thundermail-brand } login…
 send-auth-sign-in = Sign In
 send-auth-error-title = Authentication Error
 send-auth-redirecting-login = Redirecting to login page…
