@@ -1,5 +1,8 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { check } from '../../scripts/check-ftl.mjs';
+import { check, readDir } from '../../scripts/check-ftl.mjs';
 
 const source = {
   'send.ftl': [
@@ -14,6 +17,46 @@ describe('check-ftl', () => {
     expect(check(source).errors).toEqual([
       'en-US/send.ftl:3: empty value in empty',
     ]);
+  });
+
+  it('fails on a duplicate id, a syntax error and an unknown message reference', () => {
+    expect(
+      check({ 'send.ftl': 'a = A\na = B\nb = { c }\nbroken = {\n' }).errors
+    ).toEqual([
+      'en-US/send.ftl:2: duplicate id a',
+      'en-US/send.ftl:4: syntax error: Expected an inline expression',
+      'en-US/send.ftl:3: b references unknown message c',
+    ]);
+  });
+
+  it('fails on an en-US message with only attributes, which t() cannot render', () => {
+    expect(
+      check({ 'send.ftl': 'search =\n    .placeholder = Search files' }).errors
+    ).toEqual([
+      'en-US/send.ftl:1: search has no value (t() renders only values)',
+    ]);
+  });
+
+  it('reports the line of the id, not of its translator comment', () => {
+    expect(
+      check({ 'send.ftl': '# Comment\n# more\nempty = { "" }' }).errors
+    ).toEqual(['en-US/send.ftl:3: empty value in empty']);
+  });
+
+  it('fails on a symlinked .ftl, which Vite would inline from anywhere', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'check-ftl-'));
+    try {
+      fs.writeFileSync(path.join(dir, 'secret'), 'TOKEN=x\n');
+      fs.writeFileSync(path.join(dir, 'send.ftl'), 'a = A\n');
+      fs.symlinkSync(path.join(dir, 'secret'), path.join(dir, 'addon.ftl'));
+      const errors: string[] = [];
+      expect(Object.keys(readDir(dir, errors))).toEqual(['send.ftl']);
+      expect(errors).toEqual([
+        `${path.join(dir, 'addon.ftl')}: not a regular file`,
+      ]);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it('fails on a translation using a variable en-US lacks or a term it does not define', () => {

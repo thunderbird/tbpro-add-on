@@ -1,5 +1,6 @@
-// Checks the Fluent files (#1090). en-US must parse, have no empty or
-// duplicate messages, and reference only terms and messages it defines.
+// Checks the Fluent files (#1090). en-US must parse, have no empty,
+// value-less or duplicate messages, and reference only terms and messages it
+// defines.
 // Shipped translations (submodule, when checked out) and the unit-test German
 // must parse and use only the variables en-US has and the terms/messages they
 // define; ids they lack or add are warnings (per-message English fallback).
@@ -45,7 +46,12 @@ function toEntry(entry, at) {
   const refs = new References();
   refs.visit(entry);
   const patterns = [entry.value, ...entry.attributes.map((a) => a.value)];
-  return { at, refs, empty: patterns.some((p) => p && isEmpty(p)) };
+  return {
+    at,
+    refs,
+    empty: patterns.some((p) => p && isEmpty(p)),
+    noValue: entry.type === 'Message' && !entry.value,
+  };
 }
 
 /** Adds one parsed entry to `entries`, recording parse problems. */
@@ -66,10 +72,12 @@ function collect(locale, files, errors) {
   const entries = new Map();
   for (const [file, text] of Object.entries(files)) {
     for (const entry of parse(text).body) {
+      // A message's span starts at its translator comment; point at the id.
+      const span = (entry.id ?? entry).span;
       addEntry(
         entries,
         entry,
-        `${locale}/${file}:${lineOf(text, entry.span)}`,
+        `${locale}/${file}:${lineOf(text, span)}`,
         errors
       );
     }
@@ -126,6 +134,9 @@ export function check(source, locales = {}) {
   const en = collect(SOURCE, source, errors);
   for (const [id, entry] of en) {
     if (entry.empty) errors.push(`${entry.at}: empty value in ${id}`);
+    if (entry.noValue) {
+      errors.push(`${entry.at}: ${id} has no value (t() renders only values)`);
+    }
     unknownRefs(id, entry, en, errors);
   }
   for (const [locale, files] of Object.entries(locales)) {
@@ -146,37 +157,49 @@ export function check(source, locales = {}) {
   return { errors, warnings };
 }
 
-const readDir = (dir) =>
-  Object.fromEntries(
-    fs
-      .readdirSync(dir)
-      .filter((f) => f.endsWith('.ftl'))
-      .sort()
-      .map((f) => [f, fs.readFileSync(path.join(dir, f), 'utf8')])
-  );
+/**
+ * `.ftl` name → text for the files in `dir`. Vite's glob follows symlinks, so
+ * a symlinked .ftl would inline any file on the build host: an error.
+ */
+export function readDir(dir, errors) {
+  const files = {};
+  const ftl = fs
+    .readdirSync(dir, { withFileTypes: true })
+    .filter((d) => d.name.endsWith('.ftl'))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  for (const d of ftl) {
+    const file = path.join(dir, d.name);
+    if (d.isFile()) files[d.name] = fs.readFileSync(file, 'utf8');
+    else errors.push(`${file}: not a regular file`);
+  }
+  return files;
+}
 
 /** `<locale>` → files for each shipped locale folder in `dir`. */
-function readLocales(dir, label = (name) => name) {
+function readLocales(dir, errors, label = (name) => name) {
   const locales = {};
   if (!fs.existsSync(dir)) return locales;
   for (const d of fs.readdirSync(dir, { withFileTypes: true })) {
     if (!d.isDirectory() || !SHIPPED_LOCALES.includes(d.name)) continue;
-    const files = readDir(path.join(dir, d.name));
+    const files = readDir(path.join(dir, d.name), errors);
     if (Object.keys(files).length) locales[label(d.name)] = files;
   }
   return locales;
 }
 
 function main() {
+  const readErrors = [];
   // The unit-test German is checked too, so it cannot drift from en-US.
   const locales = {
-    ...readLocales(TRANSLATIONS_DIR),
-    ...readLocales(FIXTURES_DIR, (name) => `test-fixtures/${name}`),
+    ...readLocales(TRANSLATIONS_DIR, readErrors),
+    ...readLocales(FIXTURES_DIR, readErrors, (name) => `test-fixtures/${name}`),
   };
-  const { errors, warnings } = check(
-    readDir(path.join(LOCALES_DIR, SOURCE)),
+  const result = check(
+    readDir(path.join(LOCALES_DIR, SOURCE), readErrors),
     locales
   );
+  const errors = [...readErrors, ...result.errors];
+  const { warnings } = result;
   const gha = Boolean(process.env.GITHUB_ACTIONS);
   for (const w of warnings)
     console.log(gha ? `::warning::${w}` : `warning: ${w}`);
