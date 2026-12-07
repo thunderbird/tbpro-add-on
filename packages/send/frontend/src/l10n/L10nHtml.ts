@@ -42,12 +42,12 @@ function convert(
     }
     if (node.nodeType !== ELEMENT_NODE) continue;
     const el = node as Element;
-    const name = el.getAttribute('data-l10n-name');
+    const name = (el as HTMLElement).dataset?.l10nName;
     const link =
       el.tagName === 'A' &&
       allowLinks &&
-      name !== null &&
-      Object.prototype.hasOwnProperty.call(links, name)
+      name !== undefined &&
+      Object.hasOwn(links, name)
         ? links[name]
         : null;
     if (el.tagName === 'BR') out.push(h('br'));
