@@ -73,7 +73,8 @@ jobs:
       - name: Lint en-US with the l10n repo's config
         working-directory: l10n
         run: |
-          # Same version the l10n repo pins (0.5.*), hash-locked here.
+          # The version the l10n repo moves to in thundermail-add-on-l10n#5
+          # (0.5), hash-locked here.
           pip install --quiet --only-binary :all: --require-hashes \
             -r ../add-on/packages/send/frontend/src/l10n/fluent-lint-requirements.txt
           moz-fluent-lint ./en-US --config .github/linter_config.yml

@@ -77,8 +77,11 @@ send-share-copy-link = Copy link for { $fileName }
 
 ```sh
 cd packages/send/frontend
-pip install 'moz-fluent-linter==0.5.*'   # once (Python 3.12+), puts moz-fluent-lint on PATH
-pnpm lint:ftl
+# Once: moz-fluent-linter needs Python 3.12+, installed from CI's hash-locked list.
+python3.12 -m venv ~/.venvs/fluent-lint
+~/.venvs/fluent-lint/bin/pip install --only-binary :all: --require-hashes \
+  -r src/l10n/fluent-lint-requirements.txt
+PATH="$HOME/.venvs/fluent-lint/bin:$PATH" pnpm lint:ftl
 ```
 
 `lint:ftl` runs `scripts/check-ftl.mjs` (syntax, empty values, messages
