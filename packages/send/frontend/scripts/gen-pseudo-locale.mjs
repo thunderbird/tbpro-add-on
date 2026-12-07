@@ -1,8 +1,8 @@
 // Generates the en-XA pseudo-locale from en-US (#1386): every message is
 // accented, stretched ~35 % with `·` and bracketed, so un-migrated English and
 // clipped layouts stand out. Placeables, markup tags, selectors, variant keys
-// and terms are left untouched. Dev and e2e only: run by `pnpm dev` and the vitest global
-// setup, never by production builds; the output is gitignored.
+// and terms are left untouched. Dev and e2e only: run by `pnpm dev` and the
+// vitest global setup, never by production builds; the output is gitignored.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
