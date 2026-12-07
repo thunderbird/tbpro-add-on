@@ -212,8 +212,9 @@ jobs:
           cd packages/send/frontend
           pnpm dupes
 
-      # check-ftl.mjs fails on broken en-US and warns about untranslated
-      # messages; moz-fluent-lint applies the l10n team's rules (#1090).
+      # check-ftl.mjs fails on broken en-US or translations and warns about
+      # untranslated messages; moz-fluent-lint applies the l10n team's rules
+      # (#1090).
       - name: Fluent lint
         run: |
           python3 -m venv /tmp/fluent-lint

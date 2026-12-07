@@ -20,6 +20,8 @@ export function makeBundle(
   return bundle;
 }
 
+// en-US is part of the main bundle so the fallback can never be missing; every
+// other locale loads on demand (sources.ts).
 export const defaultBundle = makeBundle(DEFAULT_LOCALE, [enUSSend, enUSAddon]);
 
 export function loadBundle(locale: string): Promise<FluentBundle> {
