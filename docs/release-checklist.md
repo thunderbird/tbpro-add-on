@@ -21,4 +21,6 @@ Manual steps before running `create-release` (see the README's
   git commit -m "chore(l10n): bump translations to <short sha>"
   ```
 
+  In the PR, link the l10n repo's `compare/<old>...<new>` and review anything
+  in it that isn't a `.ftl` text change (a symlink, a new top-level file).
   Merge it before the release build, so the release ships the new strings.

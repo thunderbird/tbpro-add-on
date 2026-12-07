@@ -108,7 +108,7 @@ Library: `@fluent/bundle` + `@fluent/langneg` (Mozilla-maintained) behind a smal
 - Plurals and selects use Fluent selectors — this is the capability that justified Fluent over `messages.json`.
 - Reason codes are stable identifiers like Fluent IDs: never reworded, only added or deprecated.
 - **When a message's meaning changes, its ID changes** (rename or `-v2`); editing the English in place leaves stale translations of the old meaning live until someone notices. Lint cannot catch this — it is a review rule.
-- Attributes (`aria-label`, `title`, `alt`, `placeholder`) are Fluent attributes on the same message, not separate messages.
+- Attributes (`aria-label`, `title`, `alt`, `placeholder`) are separate messages with a role suffix (`send-upload-password-placeholder`). `t()` renders only a message's value, so Fluent attributes would never show; supporting them is a possible follow-up.
 - `<html dir>` follows the negotiated locale alongside `<html lang>`; no RTL launch locale, but Pontoon will attract them.
 
 ## Testing strategy

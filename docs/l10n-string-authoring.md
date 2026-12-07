@@ -18,6 +18,10 @@ Code calls `t('send-upload-title')` (or `tAround` for a sentence with markup in
 the middle) from `@send-frontend/l10n`. A message missing from a locale falls
 back to English per message; an empty value counts as missing.
 
+Translations come from another repository, so treat them as untrusted text:
+render `t()` and `tAround` output with `{{ }}`, `textContent` or another
+text-only API, never with `v-html` or `innerHTML`, and never use it as a URL.
+
 After a merge to `main` touching `en-US/`, the `l10n-sync-en-us` workflow opens
 or updates a PR on the l10n repo; Pontoon picks the strings up from there.
 
@@ -51,14 +55,15 @@ send-share-copy-link = Copy link for { $fileName }
       }
   ```
 
-- **`aria-label`, `title`, `placeholder`, `alt`** are attributes of the message
-  they belong to, not separate messages:
+- **`aria-label`, `title`, `placeholder`, `alt`** each get their own message,
+  with a suffix naming the role. `t()` renders only a message's value, never
+  its Fluent attributes, so `lint:ftl` fails on a message without a value:
 
   ```ftl
-  # Search box above the file list.
-  send-files-search = Search
-      .placeholder = Search files
-      .aria-label = Search your files
+  # Placeholder of the search box above the file list.
+  send-files-search-placeholder = Search files
+  # Screen-reader label of the search box above the file list.
+  send-files-search-label = Search your files
   ```
 
 - **Typography** (enforced by `moz-fluent-lint`, same rules as the l10n repo):
@@ -76,9 +81,10 @@ pip install 'moz-fluent-linter==0.4.*'   # once, puts moz-fluent-lint on PATH
 pnpm lint:ftl
 ```
 
-`lint:ftl` runs `scripts/check-ftl.mjs` (syntax, empty values, duplicate IDs,
-unknown terms/messages; in a translation, a variable en-US lacks or a term or
-message the translation does not define is an error, a missing ID a warning)
+`lint:ftl` runs `scripts/check-ftl.mjs` (syntax, empty values, messages
+without a value, duplicate IDs, unknown terms/messages, symlinked `.ftl` files;
+in a translation, a variable en-US lacks or a term or message the translation
+does not define is an error, a missing ID a warning)
 and then `moz-fluent-lint` with the vendored `src/l10n/linter_config.yml`. CI
 runs both in `validate.yml`.
 
@@ -93,7 +99,10 @@ test builds only, and `?locale=` with no value clears it.
 
 The submodule is optional for development: without it (`git clone` without
 `--recurse-submodules`) the app and e2e run English-only. To see the
-translations, run `git submodule update --init`. German in unit tests comes
+translations, run `git submodule update --init`. After pulling a change that
+moves the pin, run `git submodule update` (or set
+`git config submodule.recurse true` once). Otherwise the old checkout stays,
+and `git commit -a` commits the old pin back. German in unit tests comes
 from a frozen copy in `src/l10n/test-fixtures/de/` (checked by `lint:ftl`), so
 the tests do not depend on the pin. Don't add German for new strings there:
 new tests assert on `en-XA` or an inline `FluentResource`, so German is only
@@ -107,4 +116,5 @@ are not even bundled.
 
 The pin is bumped by hand once per release (see
 [release-checklist.md](release-checklist.md)); production builds fail when the
-submodule is missing, and CI warns when the pin trails the l10n repo's `main`.
+submodule is missing, and CI warns when the pin trails the l10n repo's `main`
+and fails when it is not on `main` at all.
