@@ -24,7 +24,9 @@ jobs:
     # A Dependabot-triggered run (re-runs included) gets Dependabot secrets, not
     # Actions secrets, so the B2 keys are empty and the guard below would fail.
     # Every other job needs this one, so skipping it skips the whole run. To run
-    # this lane on a Dependabot PR, dispatch it manually on the PR's branch.
+    # this lane on a Dependabot PR, review the update first, then dispatch the
+    # workflow on the PR's branch: a dispatched run hands the new dependencies
+    # the Actions secrets.
     if: github.actor != 'dependabot[bot]'
     env:
       IS_CI_AUTOMATION: "yes"
