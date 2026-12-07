@@ -23,6 +23,16 @@ describe('gen-pseudo-locale', () => {
     expect(pseudoText('Copy link')).toBe('[Çóþý ļíñķ····]');
   });
 
+  it('leaves markup tags untouched for the overlay', () => {
+    expect(
+      pseudoText(
+        'Or <a data-l10n-name="register">register</a> <strong>now</strong>'
+      )
+    ).toBe(
+      '[Óŕ <a data-l10n-name="register">ŕéĝíšţéŕ</a> <strong>ñóŵ</strong>······]'
+    );
+  });
+
   it('leaves placeables, selectors and terms untouched', () => {
     const ftl = pseudoLocalize(
       [

@@ -80,7 +80,7 @@ test('share file: create share link, incorrect password, download, and revoke', 
     const revokedRecipient = new ShareFilePage(revokedTab);
     await revokedRecipient.expectPasswordFormVisible();
     await revokedRecipient.submitPassword(password, isMobile);
-    await revokedRecipient.expectAccessDenied('Access Link is no longer valid');
+    await revokedRecipient.expectAccessDenied('This share link is no longer valid');
   } finally {
     // Do not delete the file until revocation has been checked: deletion itself
     // would make the link unusable and could hide a broken revoke operation.

@@ -111,9 +111,11 @@ function updatePassword(value: string) {
             type="button"
             class="password-toggle"
             :aria-label="
-              t('send-upload-password-visibility', {
-                state: isPasswordVisible ? 'shown' : 'hidden',
-              })
+              t(
+                isPasswordVisible
+                  ? 'send-upload-password-hide'
+                  : 'send-upload-password-show'
+              )
             "
             @click="togglePasswordVisibility"
           >

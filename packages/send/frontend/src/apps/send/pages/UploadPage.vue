@@ -205,7 +205,7 @@ async function handleCreateLink() {
     );
 
     if (!url) {
-      throw new Error(t('send-upload-error-no-share-url'));
+      throw new Error(t('send-upload-error-no-share-link'));
     }
 
     shareUrl.value = url;

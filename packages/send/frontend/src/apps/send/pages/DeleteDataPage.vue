@@ -1,11 +1,12 @@
 <script lang="ts" setup>
 import { useL10n } from '@send-frontend/l10n';
+import L10nHtml from '@send-frontend/l10n/L10nHtml';
 import { useApiStore } from '@send-frontend/stores';
 import { onMounted, ref } from 'vue';
 
 type AdminUser = { id: string; email: string };
 
-const { t, tAround } = useL10n();
+const { t } = useL10n();
 const { api } = useApiStore();
 
 const users = ref<AdminUser[]>([]);
@@ -75,11 +76,12 @@ function resetAfterDelete() {
 
     <!-- Success confirmation -->
     <div v-else-if="deleted" class="confirm-box">
-      <p class="success-text">
-        {{ tAround('send-admin-deleted', 'email')[0]
-        }}<strong>{{ selectedUser?.email }}</strong
-        >{{ tAround('send-admin-deleted', 'email')[1] }}
-      </p>
+      <L10nHtml
+        id="send-admin-deleted"
+        tag="p"
+        class="success-text"
+        :args="{ email: selectedUser?.email ?? '' }"
+      />
       <div class="actions">
         <button class="btn-cancel" @click="resetAfterDelete">
           {{ t('send-admin-back') }}
@@ -89,19 +91,18 @@ function resetAfterDelete() {
 
     <!-- Confirmation step -->
     <div v-else-if="selectedUser && confirmed" class="confirm-box">
-      <p class="warning">
-        {{ tAround('send-admin-final-warning', 'email')[0]
-        }}<strong>{{ selectedUser.email }}</strong
-        >{{ tAround('send-admin-final-warning', 'email')[1] }}
-      </p>
+      <L10nHtml
+        id="send-admin-final-warning"
+        tag="p"
+        class="warning"
+        :args="{ email: selectedUser.email }"
+      />
       <p class="confirm-text">{{ t('send-admin-are-you-sure') }}</p>
       <p v-if="deleteError" class="error-text">{{ deleteError }}</p>
       <div class="actions">
         <button class="btn-danger" :disabled="isDeleting" @click="handleDelete">
           {{
-            t('send-admin-delete-button', {
-              state: isDeleting ? 'deleting' : 'idle',
-            })
+            t(isDeleting ? 'send-admin-deleting' : 'send-admin-delete-confirm')
           }}
         </button>
         <button
@@ -116,11 +117,12 @@ function resetAfterDelete() {
 
     <!-- Selected user — first confirmation prompt -->
     <div v-else-if="selectedUser" class="confirm-box">
-      <p class="warning">
-        {{ tAround('send-admin-first-warning', 'email')[0]
-        }}<strong>{{ selectedUser.email }}</strong
-        >{{ tAround('send-admin-first-warning', 'email')[1] }}
-      </p>
+      <L10nHtml
+        id="send-admin-first-warning"
+        tag="p"
+        class="warning"
+        :args="{ email: selectedUser.email }"
+      />
       <div class="actions">
         <button class="btn-danger" @click="confirmed = true">
           {{ t('send-admin-continue') }}

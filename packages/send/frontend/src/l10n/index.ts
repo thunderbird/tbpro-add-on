@@ -1,6 +1,7 @@
 import type { FluentBundle, FluentVariable } from '@fluent/bundle';
 import * as Sentry from '@sentry/vue';
 import dayjs from 'dayjs';
+import prettyBytes from 'pretty-bytes';
 import { computed, shallowReadonly, shallowRef } from 'vue';
 import { defaultBundle, loadBundle } from './bundles';
 import { DEFAULT_LOCALE, negotiate, requestedLocales } from './negotiate';
@@ -128,25 +129,14 @@ async function applyDayjsLocale(code: string) {
   }
 }
 
-const MARK = '\uE000';
-
-/**
- * Formats `id` with the placeable `name` replaced by a marker and returns the
- * text before and after it, so a template can render that part as markup
- * (`<strong>`, a link) while translators keep the whole sentence.
- */
-export function tAround(
-  id: string,
-  name: string,
-  args?: L10nArgs
-): [string, string] {
-  const [before, after = ''] = t(id, { ...args, [name]: MARK }).split(MARK);
-  return [before, after];
+/** A size in the active locale's number format, e.g. "2.5 GB" / "2,5 GB". */
+export function formatSize(bytes: number): string {
+  return prettyBytes(bytes, { locale: locale.value });
 }
 
 /** Component entry point; `t` is reactive to locale changes via `chain`. */
 export function useL10n() {
-  return { t, tAround, locale, setLocale };
+  return { t, formatSize, locale, setLocale };
 }
 
 /** Test seam. */

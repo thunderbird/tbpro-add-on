@@ -50,7 +50,9 @@ watch(() => props.url, focusUrl);
         data-testid="copy-new-access-link"
         @click="copy(url)"
       >
-        {{ t('send-share-copy-button', { state: copied ? 'copied' : 'idle' }) }}
+        {{
+          t(copied ? 'send-share-new-link-copied' : 'send-share-new-link-copy')
+        }}
       </Btn>
     </div>
     <p v-if="!hasPassword" class="notice" data-testid="new-access-link-notice">

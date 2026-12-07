@@ -49,8 +49,11 @@ const { asciiContent } = useAsciiPDF({
   bullet3,
   instruction,
   formTitle,
-  accountLabel,
-  keyLabel,
+  // The printable form shows these in capitals via CSS; the text file can't.
+  accountLabel: computed(() =>
+    accountLabel.value.toLocaleUpperCase(locale.value)
+  ),
+  keyLabel: computed(() => keyLabel.value.toLocaleUpperCase(locale.value)),
   generatedLabel,
   learnMore: computed(() =>
     t('send-key-pdf-learn-more-text', { url: learnMoreUrl.value })

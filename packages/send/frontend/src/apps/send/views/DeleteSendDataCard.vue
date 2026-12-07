@@ -32,9 +32,11 @@ const canDelete = computed(() => {
 });
 
 const keyVisibilityLabel = computed(() =>
-  t('send-delete-data-key-visibility', {
-    state: isPasswordVisible.value ? 'shown' : 'hidden',
-  })
+  t(
+    isPasswordVisible.value
+      ? 'send-delete-data-key-hide'
+      : 'send-delete-data-key-show'
+  )
 );
 
 const togglePasswordVisibility = () => {

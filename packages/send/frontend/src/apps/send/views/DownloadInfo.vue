@@ -1,10 +1,9 @@
 <script setup>
 import { useL10n } from '@send-frontend/l10n';
-import prettyBytes from 'pretty-bytes';
 import { computed, ref } from 'vue';
 import ReportContent from '../components/ReportContent.vue';
 
-const { t } = useL10n();
+const { t, formatSize } = useL10n();
 
 // The fallback names are applied in fileData so they follow the locale.
 const props = defineProps({
@@ -58,7 +57,7 @@ const fileData = computed(() => ({
     props.filename === undefined
       ? t('send-download-unknown-file')
       : props.filename,
-  filesize: prettyBytes(props.filesize),
+  filesize: formatSize(props.filesize),
   linkExpiration: formatExpiration(props.daysToExpiry, props.createdAt),
   hash: props.hash || t('send-download-not-available'),
 }));
@@ -167,9 +166,11 @@ const copyToClipboard = async () => {
                 <button
                   class="copy-button"
                   :title="
-                    t('send-download-copy-checksum', {
-                      state: copied ? 'copied' : 'idle',
-                    })
+                    t(
+                      copied
+                        ? 'send-download-checksum-copied'
+                        : 'send-download-checksum-copy'
+                    )
                   "
                   @click="copyToClipboard"
                 >

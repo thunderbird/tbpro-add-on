@@ -1,7 +1,7 @@
 // Generates the en-XA pseudo-locale from en-US (#1386): every message is
 // accented, stretched ~35 % with `·` and bracketed, so un-migrated English and
-// clipped layouts stand out. Placeables, selectors, variant keys and terms are
-// left untouched. Dev and e2e only: run by `pnpm dev` and the vitest global
+// clipped layouts stand out. Placeables, markup tags, selectors, variant keys
+// and terms are left untouched. Dev and e2e only: run by `pnpm dev` and the vitest global
 // setup, never by production builds; the output is gitignored.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -37,21 +37,36 @@ function placeableEnd(line, start) {
   return line.length - 1;
 }
 
-/** Splits a pattern line into text runs and `{ … }` placeables. */
+// Inline markup the L10nHtml overlay renders; its tags and data-l10n-name
+// values must survive pseudo-localization like placeables.
+const TAG = /<\/?[a-z][^<>]*>/gi;
+
+/** Splits text into runs and markup tags. */
+function splitTags(text) {
+  const out = [];
+  let pos = 0;
+  for (const m of text.matchAll(TAG)) {
+    out.push({ text: text.slice(pos, m.index) }, { placeable: m[0] });
+    pos = m.index + m[0].length;
+  }
+  out.push({ text: text.slice(pos) });
+  return out;
+}
+
+/** Splits a pattern line into text runs, `{ … }` placeables and tags. */
 function segments(line) {
   const out = [];
   let pos = 0;
   let open = line.indexOf('{');
   while (open !== -1) {
     const close = placeableEnd(line, open);
-    out.push(
-      { text: line.slice(pos, open) },
-      { placeable: line.slice(open, close + 1) }
-    );
+    out.push(...splitTags(line.slice(pos, open)), {
+      placeable: line.slice(open, close + 1),
+    });
     pos = close + 1;
     open = line.indexOf('{', pos);
   }
-  out.push({ text: line.slice(pos) });
+  out.push(...splitTags(line.slice(pos)));
   return out;
 }
 

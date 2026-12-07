@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ANALYTICS_EVENTS } from '@send-frontend/lib/analytics/events';
 import { useL10n } from '@send-frontend/l10n';
+import L10nHtml from '@send-frontend/l10n/L10nHtml';
 import useApiStore from '@send-frontend/stores/api-store';
 import useMetricsStore from '@send-frontend/stores/metrics';
 import { ref } from 'vue';
@@ -11,7 +12,7 @@ type ReportProps = {
   containerId: FolderResponse['id'];
 };
 
-const { t, tAround } = useL10n();
+const { t } = useL10n();
 const { api } = useApiStore();
 const { metrics } = useMetricsStore();
 
@@ -70,12 +71,19 @@ defineProps<ReportProps>();
       </div>
       <div v-else class="report-content">
         <p class="report-text">
-          {{ tAround('send-report-confirm', 'link')[0]
-          }}<a
-            class="link"
-            @click.prevent="reportContent({ uploadId, containerId })"
-            >{{ t('send-report-confirm-link') }}</a
-          >{{ tAround('send-report-confirm', 'link')[1] }}
+          <L10nHtml
+            id="send-report-confirm"
+            :links="{
+              report: {
+                class: 'link',
+                href: '#',
+                onClick: (event: Event) => {
+                  event.preventDefault();
+                  reportContent({ uploadId, containerId });
+                },
+              },
+            }"
+          />
           <!--This is a temporary pre-MVP way for us to test suspicious files  -->
           <span
             class="link transparent"
