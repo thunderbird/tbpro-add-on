@@ -1,5 +1,5 @@
 // Sentry Node SDK v10 (OpenTelemetry 2.x). This module must be the FIRST thing
-// src/index.ts imports: the SDK instruments express, http, pg, ioredis, etc. by
+// src/index.ts imports: the SDK instruments express, http, ioredis, etc. by
 // hooking their `require`, so anything required before Sentry.init() runs is
 // invisible to tracing. Compiled as CommonJS, so plain import order is enough
 // (no `--import ./instrument.js` needed).
@@ -53,12 +53,13 @@ Sentry.init({
     return shouldTrace;
   },
 
-  // Profiling. v10 deprecates the transaction-based `profilesSampleRate` in
-  // favour of profile sessions; `profileLifecycle: 'trace'` profiles whenever a
-  // sampled root span is active, so with a session rate of 1.0 every sampled
-  // trace is profiled, which is what `profilesSampleRate: 1.0` did before.
-  profileSessionSampleRate: 1.0,
-  profileLifecycle: 'trace',
+  // Profiling. Keeps v8's transaction-based profiling: `profilesSampleRate` is
+  // deprecated in v10 but still selects it. The v10 replacement
+  // (`profileSessionSampleRate` + `profileLifecycle`) is Continuous Profiling, a
+  // different Sentry product with its own quota: profile chunks are sent on their
+  // own, so the health-check filter in beforeSendTransaction no longer applies.
+  // Switching to it is a separate decision.
+  profilesSampleRate: 1.0,
   release: VERSION,
 });
 

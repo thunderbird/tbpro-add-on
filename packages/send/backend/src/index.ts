@@ -1,4 +1,4 @@
-// Sentry first: it instruments express/http/pg/ioredis by hooking `require`,
+// Sentry first: it instruments express/http/ioredis by hooking `require`,
 // so it has to be initialized before any of those modules are loaded (see
 // src/sentry.ts). Keep this the first import in the file.
 import './sentry';
