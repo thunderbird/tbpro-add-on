@@ -25,7 +25,8 @@ require)
     # Vite's glob follows symlinks and reads a `?` in a file name as a query,
     # so either could inline any file on the build host (such as .env) into a
     # public chunk.
-    odd="$(find "$TRANSLATIONS" -name .git -prune -o \( ! -type f ! -type d -o -name '*[!A-Za-z0-9._-]*' \) -print)"
+    # LC_ALL=C: the same ASCII-only name rule as check-ftl, in every locale.
+    odd="$(LC_ALL=C find "$TRANSLATIONS" -name .git -prune -o \( ! -type f ! -type d -o -name '*[!A-Za-z0-9._-]*' \) -print)"
     if [ -n "$odd" ]; then
         echo "ERROR: $TRANSLATIONS holds symlinks, special files or unusual file names:" >&2
         echo "$odd" >&2

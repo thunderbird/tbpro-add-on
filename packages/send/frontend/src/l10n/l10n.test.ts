@@ -57,9 +57,16 @@ describe('byLocale', () => {
   });
 
   it.skipIf(!fs.existsSync(path.join(__dirname, 'locales/translations/de')))(
-    'globs exactly the shipped locales from the submodule',
+    'globs both files of exactly the shipped locales from the submodule',
     () => {
-      expect(Object.keys(byLocale(TRANSLATIONS))).toEqual(SHIPPED_LOCALES);
+      const byName = (a: string, b: string) => a.localeCompare(b);
+      expect(Object.keys(TRANSLATIONS).sort(byName)).toEqual(
+        SHIPPED_LOCALES.flatMap((locale) =>
+          ['addon.ftl', 'send.ftl'].map(
+            (file) => `./locales/translations/${locale}/${file}`
+          )
+        ).sort(byName)
+      );
     }
   );
 
