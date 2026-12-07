@@ -77,7 +77,7 @@ send-share-copy-link = Copy link for { $fileName }
 
 ```sh
 cd packages/send/frontend
-pip install 'moz-fluent-linter==0.4.*'   # once, puts moz-fluent-lint on PATH
+pip install 'moz-fluent-linter==0.5.*'   # once (Python 3.12+), puts moz-fluent-lint on PATH
 pnpm lint:ftl
 ```
 
