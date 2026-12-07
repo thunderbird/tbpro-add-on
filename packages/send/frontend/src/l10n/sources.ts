@@ -42,7 +42,8 @@ export const LAZY_LOADERS: Readonly<Record<string, Loader[]>> = {
         import.meta.glob<string>('./test-fixtures/*/*.ftl', {
           query: '?raw',
           import: 'default',
-        })
+        }),
+        SHIPPED_LOCALES
       )
     : {}),
   // Generated from en-US; dev servers (incl. the e2e stack) and tests only.
