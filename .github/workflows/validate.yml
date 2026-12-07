@@ -45,6 +45,11 @@ jobs:
           filters: |
             backend-changed:
               - 'packages/send/backend/**'
+              # The backend image installs from the root lockfile and workspace
+              # config (standalone-lockfile.sh), so a lockfile-only change is a
+              # backend change.
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
               # The backend suite needs the compose MinIO service and the steps
               # below that start it. Without these, bumping the pin or moving
               # the port silently skips the gate that would catch it.
