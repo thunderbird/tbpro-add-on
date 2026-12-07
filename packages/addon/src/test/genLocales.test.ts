@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
@@ -7,6 +8,7 @@ import {
   keyFor,
   LOCALES_DIR,
   manifestKeys,
+  translatedLocales,
 } from '../../scripts/gen-locales.mjs';
 
 const readLocale = (locale: string) =>
@@ -38,6 +40,21 @@ describe('gen-locales', () => {
       'addon-a = Hallo { -brand }\naddon-empty = { "" }\naddon-var = { $x }\nsend-b = nope\n',
     ]);
     expect(messages).toEqual({ a: { message: 'Hallo Thundermail' } });
+  });
+
+  it('builds _locales only for shipped locales the submodule holds', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gen-locales-'));
+    try {
+      for (const locale of ['de', 'fr']) {
+        fs.mkdirSync(path.join(dir, locale));
+        fs.writeFileSync(path.join(dir, locale, 'addon.ftl'), 'addon-a = A\n');
+      }
+      fs.mkdirSync(path.join(dir, 'it'));
+      expect(translatedLocales(dir, ['de', 'it'])).toEqual(['de']);
+      expect(translatedLocales(path.join(dir, 'absent'), ['de'])).toEqual([]);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it('gives en-US every key the manifest references', () => {

@@ -81,9 +81,12 @@ function localeDir(locale) {
 }
 
 /** Shipped locales the submodule holds .ftl files for. */
-function translatedLocales() {
-  return SHIPPED_LOCALES.filter((locale) => {
-    const dir = path.join(TRANSLATIONS_DIR, locale);
+export function translatedLocales(
+  translationsDir = TRANSLATIONS_DIR,
+  shipped = SHIPPED_LOCALES
+) {
+  return shipped.filter((locale) => {
+    const dir = path.join(translationsDir, locale);
     return (
       fs.existsSync(dir) && fs.readdirSync(dir).some((f) => f.endsWith('.ftl'))
     );

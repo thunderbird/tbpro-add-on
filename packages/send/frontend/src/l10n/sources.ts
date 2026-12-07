@@ -34,8 +34,7 @@ export const TRANSLATIONS = import.meta.glob<string>(
 );
 
 export const LAZY_LOADERS: Readonly<Record<string, Loader[]>> = {
-  ...byLocale(TRANSLATIONS, SHIPPED_LOCALES),
-  // Unit tests use a frozen German (replacing the submodule's) so they do not
+  // Unit tests use a frozen German instead of the submodule, so they do not
   // depend on what the submodule pins, or on it being checked out.
   ...(import.meta.env.MODE === 'test'
     ? byLocale(
@@ -45,7 +44,7 @@ export const LAZY_LOADERS: Readonly<Record<string, Loader[]>> = {
         }),
         SHIPPED_LOCALES
       )
-    : {}),
+    : byLocale(TRANSLATIONS, SHIPPED_LOCALES)),
   // Generated from en-US; dev servers (incl. the e2e stack) and tests only.
   ...(import.meta.env.DEV || import.meta.env.VITE_TESTING
     ? byLocale(
