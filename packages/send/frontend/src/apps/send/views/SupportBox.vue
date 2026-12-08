@@ -108,6 +108,16 @@ const { t } = useL10n();
   padding-top: 0;
 }
 
+/* The arrow is decoration, not part of the translated text; it points the
+   other way in right-to-left locales. */
+.support-link::after {
+  content: ' →';
+}
+
+.support-link:dir(rtl)::after {
+  content: ' ←';
+}
+
 .support-link:hover {
   color: var(--colour-ti-base-dark);
 }

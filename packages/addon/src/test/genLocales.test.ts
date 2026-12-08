@@ -7,6 +7,7 @@ import {
   keyFor,
   LOCALES_DIR,
   manifestKeys,
+  sourcesFor,
 } from '../../scripts/gen-locales.mjs';
 
 const readLocale = (locale: string) =>
@@ -38,6 +39,19 @@ describe('gen-locales', () => {
       'addon-a = Hallo { -brand }\naddon-empty = { "" }\naddon-var = { $x }\nsend-b = nope\n',
     ]);
     expect(messages).toEqual({ a: { message: 'Hallo Thundermail' } });
+  });
+
+  it('gives other locales the English brand terms for any they leave out', () => {
+    const brands = fs.readFileSync(
+      path.join(LOCALES_DIR, 'en-US', 'brands.ftl'),
+      'utf8'
+    );
+    const de = sourcesFor('de');
+    expect(de[de.length - 1]).toBe(brands);
+    expect(sourcesFor('en-US').filter((s) => s === brands)).toHaveLength(1);
+    expect(
+      buildMessages('xx', ['addon-open = Open { -appointment-brand }', brands])
+    ).toEqual({ open: { message: 'Open Appointment' } });
   });
 
   it('gives en-US every key the manifest references', () => {

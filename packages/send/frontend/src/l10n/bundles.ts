@@ -1,12 +1,14 @@
 import { FluentBundle, FluentResource } from '@fluent/bundle';
 import enUSAddon from './locales/en-US/addon.ftl?raw';
+import enUSBrands from './locales/en-US/brands.ftl?raw';
 import enUSSend from './locales/en-US/send.ftl?raw';
 import { DEFAULT_LOCALE } from './negotiate';
 
 // Every locale except the default is loaded on demand; the default is part of
 // the main bundle so the fallback can never be missing.
 // send.ftl holds the shared Send UI, addon.ftl the add-on shell (menu,
-// manifest); both go into one bundle per locale. The generated en-XA
+// manifest), brands.ftl the brand terms both use; all go into one bundle per
+// locale. The generated en-XA
 // pseudo-locale is globbed separately so production bundles never carry it.
 const lazySources: Record<string, () => Promise<string>> = {
   ...import.meta.glob<string>(['./locales/*/*.ftl', '!./locales/en-XA/*'], {
@@ -34,10 +36,20 @@ export function makeBundle(
       console.warn(`[l10n] ${locale}: ${errors.length} parse error(s)`, errors);
     }
   }
+  // Brand terms a locale leaves out fall back to English, so a translation
+  // without its own brands.ftl still renders the names. Terms the locale does
+  // define are kept: the duplicates addResource reports here are expected.
+  if (locale !== DEFAULT_LOCALE) {
+    bundle.addResource(new FluentResource(enUSBrands));
+  }
   return bundle;
 }
 
-export const defaultBundle = makeBundle(DEFAULT_LOCALE, [enUSSend, enUSAddon]);
+export const defaultBundle = makeBundle(DEFAULT_LOCALE, [
+  enUSBrands,
+  enUSSend,
+  enUSAddon,
+]);
 
 export function loadBundle(locale: string): Promise<FluentBundle> {
   if (locale === DEFAULT_LOCALE) return Promise.resolve(defaultBundle);

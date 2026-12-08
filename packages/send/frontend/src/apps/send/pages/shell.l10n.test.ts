@@ -104,9 +104,10 @@ describe('shell page strings', () => {
         },
       },
     });
-    expect(wrapper.find('.welcome').text()).toBe('Welcome,');
+    // One message: the greeting line, then the name on its own line.
+    expect(wrapper.find('.greeting').text()).toBe('Welcome,\nA');
     await toGerman();
-    expect(wrapper.find('.welcome').text()).toBe('Willkommen,');
+    expect(wrapper.find('.greeting').text()).toBe('Willkommen,\nA');
   });
 
   it('DownloadTB', async () => {

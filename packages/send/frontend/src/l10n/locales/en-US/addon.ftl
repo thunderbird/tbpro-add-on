@@ -2,7 +2,8 @@
 # Menu entries plus the manifest strings (add-on name, description, cloud file
 # provider name). packages/addon/scripts/gen-locales.mjs turns every addon-*
 # message into _locales/<locale>/messages.json (addon-menu-sign-in →
-# menuSignIn); those messages may use terms but no variables or selectors.
+# menuSignIn); those messages may use terms (brands.ftl) but no variables or
+# selectors.
 
 ## Manifest
 
@@ -23,8 +24,7 @@ addon-menu-signed-in-tooltip = Signed in to { -thundermail-brand }
 addon-menu-manage-dashboard = Account Dashboard
 # Opens the file manager in a tab.
 addon-menu-manage-send = Manage { -send-brand } Files
-# “Appointment” is a product name.
-addon-menu-open-appointment = Open Appointment
+addon-menu-open-appointment = Open { -appointment-brand }
 # Label of the back button in the signed-in submenu, used only when Thunderbird
 # provides no back label of its own.
 addon-menu-back = Back

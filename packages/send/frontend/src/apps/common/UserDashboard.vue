@@ -43,8 +43,9 @@ const {
   <section class="content-layout">
     <div class="row">
       <div class="left-column">
-        <div class="welcome light">{{ t('send-dashboard-welcome') }}</div>
-        <div class="name">{{ user.name }}</div>
+        <div class="greeting">
+          {{ t('send-dashboard-greeting', { name: user.name ?? '' }) }}
+        </div>
         <h2 class="email">{{ user.thundermailEmail }}</h2>
       </div>
 
@@ -103,8 +104,10 @@ const {
 .column-gap {
   gap: 2rem;
 }
-.name {
-  height: 43px;
+/* One message, `Welcome,` and the name on separate lines; the translation
+   decides the order, and its first line gets the small label style. */
+.greeting {
+  white-space: pre-line;
   font-family: Metropolis;
   font-size: 36px;
   font-weight: 300;
@@ -113,13 +116,12 @@ const {
   color: var(--colour-ti-base);
 }
 
-.welcome {
-  font-family: Metropolis;
+.greeting::first-line {
   font-size: 14px;
   font-weight: 500;
+  line-height: 1.6;
   letter-spacing: 0.42px;
   color: var(--colour-ti-muted);
-  margin-bottom: 4px;
   text-transform: uppercase;
 }
 
