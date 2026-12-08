@@ -21,9 +21,9 @@ describe('setupApp', () => {
 
     setupApp(app);
 
-    expect(app.config.globalProperties.$t('footer.mzlaLinkText')).toBe(
-      'MZLA Technologies Corporation'
-    );
+    expect(
+      app.config.globalProperties.$t('footer.copywrite', { currentYear: 2026 })
+    ).toContain('Thunderbird Technologies Corporation');
     expect(app.component('i18n-t')).toBeDefined();
   });
 });
