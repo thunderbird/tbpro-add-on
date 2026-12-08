@@ -25,8 +25,10 @@ const PLURAL_CATEGORIES = new Set([
   'many',
   'other',
 ]);
-// Links L10nHtml renders: `<a data-l10n-name="…">` inside the message text.
-const LINK_NAME = /data-l10n-name="([^"]*)"/g;
+// Links L10nHtml renders: `<a data-l10n-name="…">` inside the message text,
+// in any spelling the HTML parser accepts (quotes, case, spaces around `=`).
+const LINK_NAME =
+  /<a\b[^>]*?\bdata-l10n-name\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi;
 
 class References extends Visitor {
   vars = new Set();
@@ -36,7 +38,9 @@ class References extends Visitor {
   stateKeys = new Set();
   links = new Set();
   visitTextElement(node) {
-    for (const [, name] of node.value.matchAll(LINK_NAME)) this.links.add(name);
+    for (const [, double, single, bare] of node.value.matchAll(LINK_NAME)) {
+      this.links.add(double ?? single ?? bare);
+    }
   }
   visitVariableReference(node) {
     this.vars.add(node.id.name);

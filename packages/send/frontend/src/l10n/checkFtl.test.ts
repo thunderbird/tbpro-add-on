@@ -88,6 +88,28 @@ describe('check-ftl', () => {
     ]);
   });
 
+  it('reads link names the way the HTML parser does, and only on <a>', () => {
+    const source = {
+      'send.ftl': 'reg = Or <a data-l10n-name="register">register</a>',
+    };
+    for (const link of [
+      "<a data-l10n-name='register'>",
+      '<a data-l10n-name=register>',
+      '<a data-l10n-name = "register">',
+      '<A DATA-L10N-NAME="register">',
+    ]) {
+      const de = { 'send.ftl': `reg = Oder ${link}registrieren</a>` };
+      expect(check(source, { de }).errors).toEqual([]);
+    }
+    const span = {
+      'send.ftl':
+        'reg = Oder <span data-l10n-name="register">registrieren</span>',
+    };
+    expect(check(source, { de: span }).errors).toEqual([
+      'de/send.ftl:1: reg lacks the "register" link en-US has',
+    ]);
+  });
+
   it('fails on an en-US message with only attributes, which t() cannot render', () => {
     expect(
       check({ 'send.ftl': 'search =\n    .placeholder = Search files' }).errors
