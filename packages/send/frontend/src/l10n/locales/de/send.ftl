@@ -213,7 +213,7 @@ send-download-confirm-intro = Sie laden gleich eine Datei über { -send-brand } 
 send-download-confirm-not-scanned = Mit { -send-brand-short } versendete Dateien sind Ende-zu-Ende-verschlüsselt und werden nicht auf Viren oder Schadsoftware geprüft.
 send-download-confirm-trust = Laden Sie nur Dateien herunter, denen Sie vertrauen.
 send-download-confirm-security = Schützen Sie Ihr Gerät mit Ihrer eigenen Sicherheitssoftware.
-send-download-confirm-liability = { -thunderbird-brand } ist nicht für Probleme verantwortlich, die sich aus diesem Download ergeben.
+send-download-confirm-liability = { -company-name } ist nicht für Probleme verantwortlich, die sich aus diesem Download ergeben.
 send-download-support = Hilfe
 send-download-privacy-policy = Datenschutzerklärung
 
