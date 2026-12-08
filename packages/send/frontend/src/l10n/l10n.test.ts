@@ -133,12 +133,26 @@ describe('t / setLocale', () => {
       'Something went wrong. Please try again.'
     );
     t('send-error-unknown');
-    // DEV builds warn on the console; production calls Sentry instead.
-    const reports = import.meta.env.DEV
-      ? warn.mock.calls.filter(([m]) => String(m).includes('fell back'))
-      : captureMessage.mock.calls;
+    const reports = warn.mock.calls.filter(([m]) =>
+      String(m).includes('fell back')
+    );
     expect(reports).toHaveLength(1);
     warn.mockRestore();
+  });
+
+  it('sends Sentry only ids no bundle has, never per-message fallbacks, in production', async () => {
+    vi.stubEnv('DEV', false);
+    try {
+      await setLocale(['de']);
+      expect(t('send-error-unknown')).toBe(
+        'Something went wrong. Please try again.'
+      );
+      expect(captureMessage).not.toHaveBeenCalled();
+      t('send-does-not-exist');
+      expect(captureMessage).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it('does not call English a fallback when English is the first choice', async () => {
