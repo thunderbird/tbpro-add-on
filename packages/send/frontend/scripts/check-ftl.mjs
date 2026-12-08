@@ -1,6 +1,7 @@
 // Checks the Fluent files (#1090). en-US must parse, have no empty,
-// value-less or duplicate messages, and reference only terms and messages it
-// defines.
+// value-less or duplicate messages, reference only terms it defines, and
+// follow the l10n team's rules: no message references and no selectors other
+// than plurals.
 // Shipped translations (submodule, when checked out) and the unit-test German
 // must parse and use only the variables en-US has and the terms/messages they
 // define; ids they lack or add are warnings (per-message English fallback).
@@ -15,11 +16,21 @@ const LOCALES_DIR = path.resolve(here, '../src/l10n/locales');
 const TRANSLATIONS_DIR = path.join(LOCALES_DIR, 'translations');
 const FIXTURES_DIR = path.resolve(here, '../src/l10n/test-fixtures');
 const SOURCE = 'en-US';
+const PLURAL_CATEGORIES = new Set([
+  'zero',
+  'one',
+  'two',
+  'few',
+  'many',
+  'other',
+]);
 
 class References extends Visitor {
   vars = new Set();
   terms = new Set();
   messages = new Set();
+  /** Variant keys that are neither plural categories nor numbers. */
+  stateKeys = new Set();
   visitVariableReference(node) {
     this.vars.add(node.id.name);
   }
@@ -29,6 +40,14 @@ class References extends Visitor {
   }
   visitMessageReference(node) {
     this.messages.add(node.id.name);
+  }
+  visitSelectExpression(node) {
+    for (const { key } of node.variants) {
+      if (key.type === 'Identifier' && !PLURAL_CATEGORIES.has(key.name)) {
+        this.stateKeys.add(key.name);
+      }
+    }
+    this.genericVisit(node);
   }
 }
 
@@ -124,6 +143,29 @@ function missingWarning(locale, en, translated) {
   return `${locale}: ${missing.length} ${SOURCE} message(s) missing, shown in English (${sample})`;
 }
 
+// Rules for the English source only; translations may need selectors (e.g.
+// grammatical case) that English doesn't.
+function sourceRules(id, entry, en, errors) {
+  if (entry.empty) errors.push(`${entry.at}: empty value in ${id}`);
+  if (entry.noValue) {
+    errors.push(`${entry.at}: ${id} has no value (t() renders only values)`);
+  }
+  for (const ref of entry.refs.messages) {
+    // Unknown references are reported by unknownRefs.
+    if (en.has(ref)) {
+      errors.push(
+        `${entry.at}: ${id} references message ${ref}; write the text out`
+      );
+    }
+  }
+  if (!id.startsWith('-') && entry.refs.stateKeys.size) {
+    const keys = [...entry.refs.stateKeys].join(', ');
+    errors.push(
+      `${entry.at}: ${id} selects on [${keys}], which aren't plural categories; use one message per state`
+    );
+  }
+}
+
 /**
  * `source` is en-US's files (name → text), `locales` the translations
  * (locale → name → text). Returns error and warning lines.
@@ -133,10 +175,7 @@ export function check(source, locales = {}) {
   const warnings = [];
   const en = collect(SOURCE, source, errors);
   for (const [id, entry] of en) {
-    if (entry.empty) errors.push(`${entry.at}: empty value in ${id}`);
-    if (entry.noValue) {
-      errors.push(`${entry.at}: ${id} has no value (t() renders only values)`);
-    }
+    sourceRules(id, entry, en, errors);
     unknownRefs(id, entry, en, errors);
   }
   for (const [locale, files] of Object.entries(locales)) {

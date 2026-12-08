@@ -29,6 +29,28 @@ describe('check-ftl', () => {
     ]);
   });
 
+  it('fails on an en-US message reference', () => {
+    expect(
+      check({ 'send.ftl': 'retry = Retry\nfailed = Upload failed. { retry }' })
+        .errors
+    ).toEqual([
+      'en-US/send.ftl:2: failed references message retry; write the text out',
+    ]);
+  });
+
+  it('fails on an en-US selector over UI state, but not over plurals', () => {
+    const { errors } = check({
+      'send.ftl': [
+        'copy = { $state ->\n    [copied] Copied!\n   *[idle] Copy\n  }',
+        'files = { $count ->\n    [0] No files\n    [one] One file\n   *[other] { $count } files\n  }',
+        'place = { NUMBER($n, type: "ordinal") ->\n    [two] 2nd\n   *[other] { $n }th\n  }',
+      ].join('\n'),
+    });
+    expect(errors).toEqual([
+      "en-US/send.ftl:1: copy selects on [copied, idle], which aren't plural categories; use one message per state",
+    ]);
+  });
+
   it('fails on an en-US message with only attributes, which t() cannot render', () => {
     expect(
       check({ 'send.ftl': 'search =\n    .placeholder = Search files' }).errors
