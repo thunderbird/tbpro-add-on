@@ -9,11 +9,11 @@ addon-menu-sign-in = Bei { -thundermail-brand } anmelden
 addon-menu-sign-out = Abmelden
 addon-menu-signed-in-tooltip = Bei { -thundermail-brand } angemeldet
 addon-menu-manage-dashboard = Konto-Dashboard
-addon-menu-manage-send = Send-Dateien verwalten
+addon-menu-manage-send = Dateien in { -send-brand } verwalten
 addon-menu-open-appointment = Appointment öffnen
 addon-menu-back = Zurück
 
 addon-popup-title = Mit { -send-brand } hochladen
-addon-management-title = TB Pro Add-on
+addon-management-title = { -thundermail-brand }-Add-on
 
-addon-management-sign-in = Melden Sie sich mit { -thundermail-brand } an, um Send zu nutzen oder den Zugang zu Ihren verschlüsselten Dateien wiederherzustellen.
+addon-management-sign-in = Melden Sie sich mit { -thundermail-brand } an, um { -send-brand } zu nutzen oder den Zugang zu Ihren verschlüsselten Dateien wiederherzustellen.

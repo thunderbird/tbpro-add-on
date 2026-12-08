@@ -162,7 +162,7 @@ watch(
       <p>{{ t('send-share-creating') }}</p>
     </div>
     <div v-else class="flex justify-center items-center gap-2">
-      <span>{{ t('send-share-button-create-folder-link') }}</span>
+      <span>{{ t('send-share-button-create-link') }}</span>
       <IconLink class="icon" />
     </div>
   </Btn>

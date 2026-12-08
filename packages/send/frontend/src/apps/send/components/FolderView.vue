@@ -351,7 +351,7 @@ function handleFolderClick(uuid: string) {
               >
               <div class="text-sm">
                 {{
-                  t('send-files-last-modified', {
+                  t('send-files-folder-last-modified', {
                     time: dayjs().to(dayjs(folder.updatedAt)),
                   })
                 }}
@@ -410,7 +410,7 @@ function handleFolderClick(uuid: string) {
                 <div class="max-md:break-all">{{ item.name }}</div>
                 <div class="text-sm">
                   {{
-                    t('send-files-last-modified', {
+                    t('send-files-file-last-modified', {
                       time: dayjs().to(dayjs(item.updatedAt)),
                     })
                   }}

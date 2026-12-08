@@ -237,7 +237,7 @@ Note about shareOnly containers.
         <p>{{ t('send-share-creating') }}</p>
       </div>
       <div v-else class="flex justify-center items-center gap-2">
-        <span>{{ t('send-share-button-create-file-link') }}</span>
+        <span>{{ t('send-share-button-create-link') }}</span>
         <IconLink class="icon" />
       </div>
     </Btn>
@@ -259,7 +259,7 @@ Note about shareOnly containers.
         class="flex flex-col gap-1"
       >
         <span class="text-xs font-semibold text-gray-600">{{
-          t('send-files-created')
+          t('send-files-file-created')
         }}</span>
         <div class="text-xs">{{ folderStore.selectedFile.createdAt }}</div>
       </label>
@@ -268,7 +268,7 @@ Note about shareOnly containers.
         class="flex flex-col gap-1"
       >
         <span class="text-xs font-semibold text-gray-600">{{
-          t('send-files-modified')
+          t('send-files-file-modified')
         }}</span>
         <div class="text-xs">{{ folderStore.selectedFile.updatedAt }}</div>
       </label>

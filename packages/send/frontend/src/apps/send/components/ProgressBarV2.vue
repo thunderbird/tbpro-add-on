@@ -2,12 +2,11 @@
 import DocumentIcon from '@send-frontend/apps/common/DocumentIcon.vue';
 import ImageIcon from '@send-frontend/apps/common/ImageIcon.vue';
 import { useL10n } from '@send-frontend/l10n';
-import prettyBytes from 'pretty-bytes';
 import { computed, onUnmounted } from 'vue';
 import { useStatusStore, type ProcessStage } from '../stores/status-store';
 
 const { progress } = useStatusStore();
-const { t } = useL10n();
+const { t, formatSize } = useL10n();
 
 onUnmounted(() => {
   progress.initialize();
@@ -89,7 +88,7 @@ const fileIcon = computed(() => {
 // Format progress display
 const progressDisplay = computed(() => {
   if (progress.total === 0) return '';
-  return `${prettyBytes(progress.progressed)} / ${prettyBytes(progress.total)}`;
+  return `${formatSize(progress.progressed)} / ${formatSize(progress.total)}`;
 });
 </script>
 

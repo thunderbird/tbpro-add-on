@@ -4,8 +4,8 @@ Every key is a getter that calls t() on every read, so it follows the
 active locale (#1088) rather than the one active at import.
 */
 
-import { t } from '@send-frontend/l10n';
-import { MAX_FILE_SIZE_HUMAN_READABLE } from './const';
+import { formatSize, t } from '@send-frontend/l10n';
+import { MAX_FILE_SIZE } from './const';
 
 export const CLIENT_MESSAGES = {
   get SHOULD_LOG_IN() {
@@ -13,7 +13,7 @@ export const CLIENT_MESSAGES = {
   },
   get FILE_TOO_BIG() {
     return t('send-upload-error-file-too-big', {
-      max: MAX_FILE_SIZE_HUMAN_READABLE,
+      max: formatSize(MAX_FILE_SIZE),
     });
   },
   get UPLOAD_FAILED() {
@@ -25,8 +25,7 @@ export const CLIENT_MESSAGES = {
 
   // Bugzilla 2064458. The backend host is deliberately not named: it changes
   // between production, staging and local builds, and the setting path is the
-  // part the user can act on. The bodies name the "Retry" button
-  // (send-boot-button-retry) that the login banner and the boot panel show.
+  // part the user can act on.
   get COOKIES_BLOCKED_TITLE() {
     return t('send-boot-cookies-blocked-title');
   },

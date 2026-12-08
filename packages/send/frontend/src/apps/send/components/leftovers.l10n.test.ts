@@ -56,7 +56,7 @@ describe('shared strings', () => {
     expect(modal.find('button').attributes('aria-label')).toBe('Schließen');
     expect(logo.attributes('aria-label')).toBe('Send');
     expect(banner.find('img').attributes('alt')).toBe(
-      'Thunderbird-Send-Symbol'
+      'Symbol von Thunderbird Send'
     );
   });
 

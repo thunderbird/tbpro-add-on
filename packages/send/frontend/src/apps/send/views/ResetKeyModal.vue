@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { DangerButton, ModalDialog } from '@thunderbirdops/services-ui';
 import { useL10n } from '@send-frontend/l10n';
+import L10nHtml from '@send-frontend/l10n/L10nHtml';
 import { nextTick, onMounted, ref, useTemplateRef } from 'vue';
 import PassphraseField from './PassphraseField.vue';
 
@@ -18,7 +19,7 @@ const {
   saving = false,
 } = defineProps<Props>();
 
-const { t, tAround } = useL10n();
+const { t } = useL10n();
 
 const emit = defineEmits<{
   cancel: [];
@@ -73,11 +74,7 @@ const confirm = () => {
     <div ref="body" class="reset-key-body" tabindex="-1" @keydown.esc="cancel">
       <div class="description">
         <p>{{ t('send-keys-reset-new-key') }}</p>
-        <p class="mt-2">
-          {{ tAround('send-keys-reset-stays-active', 'button')[0]
-          }}<strong>{{ t('send-keys-reset-confirm') }}</strong
-          >{{ tAround('send-keys-reset-stays-active', 'button')[1] }}
-        </p>
+        <L10nHtml id="send-keys-reset-stays-active" tag="p" class="mt-2" />
       </div>
 
       <PassphraseField

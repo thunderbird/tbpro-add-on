@@ -7,14 +7,13 @@ import ErrorUploading from '@send-frontend/apps/send/components/ErrorUploading.v
 import useFolderStore from '@send-frontend/apps/send/stores/folder-store';
 import { useL10n } from '@send-frontend/l10n';
 import { MAX_FILE_SIZE } from '@send-frontend/lib/const';
+import { formatBytes } from '@send-frontend/lib/utils';
 import { NamedBlob } from '@send-frontend/lib/filesync';
 import { canUploadQuery } from '@send-frontend/lib/queries';
-import { formatBytes } from '@send-frontend/lib/utils';
 import { useStatusStore } from '@send-frontend/stores';
 import useApiStore from '@send-frontend/stores/api-store';
 import { useQuery } from '@tanstack/vue-query';
 import { useDropZone } from '@vueuse/core';
-import prettyBytes from 'pretty-bytes';
 import { ref } from 'vue';
 import ProgressBar from './ProgressBarV2.vue';
 
@@ -22,7 +21,7 @@ const folderStore = useFolderStore();
 const { api } = useApiStore();
 const dropZoneRef = ref();
 const { progress } = useStatusStore();
-const { t } = useL10n();
+const { t, formatSize } = useL10n();
 
 const filesMetadata = ref<Array<{
   name: string;
@@ -363,7 +362,7 @@ async function doUpload() {
                   position: index + 1,
                   total: filesMetadata.length,
                   fileName: file.name,
-                  size: prettyBytes(file.size),
+                  size: formatSize(file.size),
                 })
               "
             >
@@ -381,7 +380,7 @@ async function doUpload() {
                     {{ file.name }}
                   </p>
                   <p class="text-sm text-gray-500 truncate">
-                    {{ prettyBytes(file.size) }}
+                    {{ formatSize(file.size) }}
                     <span v-if="file.type" class="ml-2">• {{ file.type }}</span>
                   </p>
                 </div>
@@ -425,7 +424,7 @@ async function doUpload() {
               :aria-label="
                 t('send-upload-completed-item-label', {
                   fileName: file.name,
-                  size: prettyBytes(file.size),
+                  size: formatSize(file.size),
                 })
               "
             >
@@ -443,7 +442,7 @@ async function doUpload() {
                     {{ file.name }}
                   </p>
                   <p class="text-sm text-gray-500 truncate">
-                    {{ prettyBytes(file.size) }}
+                    {{ formatSize(file.size) }}
                     <span v-if="file.type" class="ml-2">• {{ file.type }}</span>
                     <span class="ml-2 text-green-600"
                       >• {{ t('send-upload-status-uploaded') }}</span
@@ -481,7 +480,7 @@ async function doUpload() {
               :aria-label="
                 t('send-upload-failed-item-label', {
                   fileName: file.name,
-                  size: prettyBytes(file.size),
+                  size: formatSize(file.size),
                 })
               "
             >
@@ -498,7 +497,7 @@ async function doUpload() {
                     {{ file.name }}
                   </p>
                   <p class="text-sm text-gray-500 truncate">
-                    {{ prettyBytes(file.size) }}
+                    {{ formatSize(file.size) }}
                     <span v-if="file.type" class="ml-2">• {{ file.type }}</span>
                     <span class="ml-2 text-red-600"
                       >• {{ t('send-upload-status-failed') }}</span

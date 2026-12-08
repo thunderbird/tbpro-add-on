@@ -37,9 +37,11 @@ const copyToClipboard = () => {
 };
 
 const keyVisibilityLabel = computed(() =>
-  t('send-keys-manage-visibility', {
-    state: isPassphraseVisible.value ? 'shown' : 'hidden',
-  })
+  t(
+    isPassphraseVisible.value
+      ? 'send-keys-manage-hide'
+      : 'send-keys-manage-show'
+  )
 );
 
 const togglePassphraseVisibility = () => {

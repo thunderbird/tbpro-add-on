@@ -130,7 +130,7 @@ describe('files list in German', () => {
       },
     });
     const zone = wrapper.find('.upload-zone');
-    expect(zone.text()).toBe('Drop files here\nor tap to upload');
+    expect(zone.text()).toBe('Drop files here or tap to upload');
     await setLocale(['de']);
     await nextTick();
     expect(wrapper.find('aside').attributes('aria-label')).toBe(
@@ -140,7 +140,7 @@ describe('files list in German', () => {
       'Dateien zum Hochladen hierher ziehen und ablegen oder klicken, um Dateien auszuwählen'
     );
     expect(zone.text()).toBe(
-      'Dateien hier ablegen\noder tippen, um sie hochzuladen'
+      'Dateien hier ablegen oder tippen, um sie hochzuladen'
     );
   });
 
