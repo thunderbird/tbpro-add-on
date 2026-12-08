@@ -1,13 +1,13 @@
 # moz-fluent-linter for CI (#1090), hash-locked. Regenerate with:
-#   echo moz-fluent-linter==0.5.0 | uv pip compile - --generate-hashes \
+#   echo moz-fluent-linter==0.4.10 | uv pip compile - --generate-hashes \
 #     --only-binary :all: --python-version 3.12 --python-platform linux --no-header
 fluent-syntax==0.19.0 \
     --hash=sha256:920326d7f46864b9758f0044e9968e3112198bc826acee16ddd8f11d359004fd \
     --hash=sha256:b352b3475fac6c6ed5f06527921f432aac073d764445508ee5218aeccc7cc5c4
     # via moz-fluent-linter
-moz-fluent-linter==0.5.0 \
-    --hash=sha256:2d9c6c7a30fd2b6fdc9e104d9a9547499d0005b0d0e98bf3492d0a818d348dfb \
-    --hash=sha256:319f80c311f5b4981a4717b1d2f95fca5ac4dde230ec16578e9442e4dda5fecf
+moz-fluent-linter==0.4.10 \
+    --hash=sha256:31cc598c9d7fac2ad4a0fbee5817a4db602dd3f702ad9987741a2e8a8c9fdc3f \
+    --hash=sha256:748fc6e14a3009623928682831c2a0bb1190deea15987e4dddcaa66b867d8904
 pyyaml==6.0.4 \
     --hash=sha256:070c22b6f490d6cc30912be9fb9ab1af9c752769b39b53616f6510c3f038ee6a \
     --hash=sha256:0a3a351f04dc124f9357512bdb80ac37cd1750cf1371da33e7cbb96d80ac865f \
@@ -84,6 +84,10 @@ pyyaml==6.0.4 \
     --hash=sha256:f1a4a85b419f5cb6470dd4be5f766bc59532f11b9c22c076b58a0348f05dca5f \
     --hash=sha256:f5c410f9e2ffc9286279a46f2e8c107edaf3b1123510af59c828a9c15b23c9db \
     --hash=sha256:f617e4e5c619fef5284335b24e3af3a77ce08dc5c389ff4b25033bb2749032b7
+    # via moz-fluent-linter
+six==1.17.0 \
+    --hash=sha256:4721f391ed90541fddacab5acf947aa0d3dc7d27b2e1e8eda2be8970586c3274 \
+    --hash=sha256:ff70335d468e7eb6ec65b95b99d3a2836546063f63acc5171de367e834932a81
     # via moz-fluent-linter
 typing-extensions==4.16.0 \
     --hash=sha256:481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8 \

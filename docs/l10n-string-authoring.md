@@ -77,7 +77,7 @@ send-share-copy-link = Copy link for { $fileName }
 
 ```sh
 cd packages/send/frontend
-# Once: moz-fluent-linter needs Python 3.12+, installed from CI's hash-locked list.
+# Once: moz-fluent-linter in a Python 3.12+ venv, from CI's hash-locked list.
 python3.12 -m venv ~/.venvs/fluent-lint
 ~/.venvs/fluent-lint/bin/pip install --only-binary :all: --require-hashes \
   -r src/l10n/fluent-lint-requirements.txt
