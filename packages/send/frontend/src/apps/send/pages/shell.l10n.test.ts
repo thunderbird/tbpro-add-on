@@ -20,8 +20,11 @@ vi.mock('@send-frontend/lib/trpc', () => ({
 vi.mock('@send-frontend/lib/auth', () => ({
   useAuth: () => ({ logOutAuth: vi.fn() }),
 }));
+const { user } = vi.hoisted(() => ({
+  user: { name: 'A' as string | undefined, thundermailEmail: 'a@example.test' },
+}));
 vi.mock('@send-frontend/stores/user-store', () => ({
-  default: () => ({ user: { name: 'A', thundermailEmail: 'a@example.test' } }),
+  default: () => ({ user }),
 }));
 vi.mock('@send-frontend/apps/send/composables/useBackupAndRestore', () => ({
   useBackupAndRestore: () => ({ backupData: 'KEYS_IN_LOCAL_STORAGE' }),
@@ -40,6 +43,17 @@ async function toGerman() {
   await setLocale(['de']);
   await nextTick();
 }
+
+const dashboardStubs = {
+  StorageBar: true,
+  AccessLocked: true,
+  BackupKeys: true,
+  ManageFiles: true,
+  SecurityAndPrivacyV2: true,
+  ManageEncryptionKeys: true,
+  SupportBox: true,
+  RenderOnEnvironment: true,
+};
 
 describe('shell page strings', () => {
   enableAutoUnmount(afterEach);
@@ -90,24 +104,26 @@ describe('shell page strings', () => {
   });
 
   it('UserDashboard', async () => {
-    const wrapper = mount(UserDashboard, {
-      global: {
-        stubs: {
-          StorageBar: true,
-          AccessLocked: true,
-          BackupKeys: true,
-          ManageFiles: true,
-          SecurityAndPrivacyV2: true,
-          ManageEncryptionKeys: true,
-          SupportBox: true,
-          RenderOnEnvironment: true,
-        },
-      },
-    });
-    // One message: the greeting line, then the name on its own line.
-    expect(wrapper.find('.greeting').text()).toBe('Welcome,\nA');
+    const wrapper = mount(UserDashboard, { global: { stubs: dashboardStubs } });
+    // One message, split into the label line and the name.
+    expect(wrapper.find('.welcome').text()).toBe('Welcome,');
+    expect(wrapper.find('.name').text()).toBe('A');
     await toGerman();
-    expect(wrapper.find('.greeting').text()).toBe('Willkommen,\nA');
+    expect(wrapper.find('.welcome').text()).toBe('Willkommen,');
+    expect(wrapper.find('.name').text()).toBe('A');
+  });
+
+  it('UserDashboard without a name', () => {
+    user.name = undefined;
+    try {
+      const wrapper = mount(UserDashboard, {
+        global: { stubs: dashboardStubs },
+      });
+      expect(wrapper.find('.welcome').text()).toBe('Welcome,');
+      expect(wrapper.find('.name').text()).toBe('');
+    } finally {
+      user.name = 'A';
+    }
   });
 
   it('DownloadTB', async () => {

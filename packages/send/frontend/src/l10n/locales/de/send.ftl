@@ -1,13 +1,6 @@
 # Thundermail / Send — Deutsch. Handgeschriebener Ausschnitt für den
 # End-to-End-Nachweis (Woche 1); wird später von Pontoon ersetzt.
 
--send-brand = Thunderbird Send
--send-brand-short = Send
--thundermail-brand = Thundermail
--thunderbird-brand = Thunderbird
--mozilla-account-brand = Mozilla-Konto
--appointment-brand = Appointment
-
 send-popup-title = Mit { -send-brand } teilen
 send-upload-progress =
     { $count ->

@@ -49,9 +49,13 @@ describe('gen-locales', () => {
     const de = sourcesFor('de');
     expect(de[de.length - 1]).toBe(brands);
     expect(sourcesFor('en-US').filter((s) => s === brands)).toHaveLength(1);
+    // The locale's own term wins over the appended English one.
     expect(
-      buildMessages('xx', ['addon-open = Open { -appointment-brand }', brands])
-    ).toEqual({ open: { message: 'Open Appointment' } });
+      buildMessages('xx', [
+        '-appointment-brand = Termin\naddon-open = { -appointment-brand } öffnen',
+        brands,
+      ])
+    ).toEqual({ open: { message: 'Termin öffnen' } });
   });
 
   it('gives en-US every key the manifest references', () => {

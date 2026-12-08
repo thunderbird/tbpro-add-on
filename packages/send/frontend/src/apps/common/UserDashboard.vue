@@ -3,7 +3,7 @@ import { useL10n } from '@send-frontend/l10n';
 import { useAuth } from '@send-frontend/lib/auth';
 import { useAuthStore } from '@send-frontend/stores';
 import useUserStore from '@send-frontend/stores/user-store';
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useBackupAndRestore } from '../send/composables/useBackupAndRestore';
 import AccessLocked from '../send/views/AccessLocked.vue';
 import BackupKeys from '../send/views/BackupKeys.vue';
@@ -22,6 +22,15 @@ const { logOutAuth } = useAuth();
 const { getOIDCUser } = useAuthStore();
 const { user } = useUserStore();
 const userfromauth = ref<OIDCUser | null>(null);
+
+// One message so translators control the order; its first line gets the
+// small label style and the rest the large one.
+const greeting = computed(() => {
+  const [label, ...rest] = t('send-dashboard-greeting', {
+    name: user.name ?? '',
+  }).split('\n');
+  return { label, rest: rest.join('\n') };
+});
 
 onMounted(async () => {
   userfromauth.value = await getOIDCUser();
@@ -43,9 +52,8 @@ const {
   <section class="content-layout">
     <div class="row">
       <div class="left-column">
-        <div class="greeting">
-          {{ t('send-dashboard-greeting', { name: user.name ?? '' }) }}
-        </div>
+        <div class="welcome light">{{ greeting.label }}</div>
+        <div class="name">{{ greeting.rest }}</div>
         <h2 class="email">{{ user.thundermailEmail }}</h2>
       </div>
 
@@ -104,10 +112,8 @@ const {
 .column-gap {
   gap: 2rem;
 }
-/* One message, `Welcome,` and the name on separate lines; the translation
-   decides the order, and its first line gets the small label style. */
-.greeting {
-  white-space: pre-line;
+.name {
+  height: 43px;
   font-family: Metropolis;
   font-size: 36px;
   font-weight: 300;
@@ -116,12 +122,13 @@ const {
   color: var(--colour-ti-base);
 }
 
-.greeting::first-line {
+.welcome {
+  font-family: Metropolis;
   font-size: 14px;
   font-weight: 500;
-  line-height: 1.6;
   letter-spacing: 0.42px;
   color: var(--colour-ti-muted);
+  margin-bottom: 4px;
   text-transform: uppercase;
 }
 
