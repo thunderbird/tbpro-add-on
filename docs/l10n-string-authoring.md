@@ -14,13 +14,15 @@ Every string a user can see in the Send web app or the Thundermail add-on is a
 | `shipped.mjs` | `SHIPPED_LOCALES`: the translations the product loads. The submodule may hold more (e.g. machine pretranslations awaiting review); only these ship. |
 | `locales/en-XA/` | Pseudo-locale generated from en-US (gitignored). |
 
-Code calls `t('send-upload-title')` (or `tAround` for a sentence with markup in
-the middle) from `@send-frontend/l10n`. A message missing from a locale falls
-back to English per message; an empty value counts as missing.
+Code calls `t('send-upload-title')` from `@send-frontend/l10n`, or renders a
+message with inline markup with `<L10nHtml id="…">` (`src/l10n/L10nHtml.ts`). A
+message missing from a locale falls back to English per message; an empty
+value counts as missing.
 
 Translations come from another repository, so treat them as untrusted text:
-render `t()` and `tAround` output with `{{ }}`, `textContent` or another
-text-only API, never with `v-html` or `innerHTML`, and never use it as a URL.
+render `t()` output with `{{ }}`, `textContent` or another text-only API, and
+markup only through `L10nHtml`. Never use `v-html` or `innerHTML`, and never use
+a translation as a URL.
 
 After a merge to `main` touching `en-US/`, the `l10n-sync-en-us` workflow opens
 or updates a PR on the l10n repo; Pontoon picks the strings up from there.
@@ -38,12 +40,17 @@ send-share-copy-link = Copy link for { $fileName }
   translation of the old meaning live. Fix typos in place; anything a
   translator would translate differently gets a new ID (or `-v2`). Lint cannot
   catch this; reviewers do.
-- **Translator comment required** on every message: where it appears, what it
-  does, and what each placeable holds.
+- **Translator comments only where they're needed:** what a placeable holds,
+  where the text appears when that's ambiguous, its grammatical role (verb or
+  noun), or the UI state it belongs to. A semantic ID with plain text needs
+  none.
 - **Placeables** have meaningful camelCase names (`{ $fileName }`, `{ $count }`),
-  never `{ $a }`. A translation may only use variables the English has.
+  never `{ $a }`. A translation may only use variables the English has. Sizes
+  are formatted in the active locale (`formatSize`) before they reach a
+  placeable.
 - **Brand terms** are never typed out: `{ -send-brand }` (Thunderbird Send),
-  `{ -thundermail-brand }`, `{ -thunderbird-brand }`. They are defined once in
+  `{ -send-brand-short }` (Send), `{ -thundermail-brand }`,
+  `{ -thunderbird-brand }`, `{ -mozilla-brand }`. They are defined once in
   `send.ftl` and never translated.
 - **Plurals** select on `$count` and always end with a `*[other]` default:
 
@@ -53,6 +60,26 @@ send-share-copy-link = Copy link for { $fileName }
           [one] Uploading { $count } file…
          *[other] Uploading { $count } files…
       }
+  ```
+
+- **No other selectors.** UI state (shown/hidden, copy/copied, idle/deleting)
+  gets one message per state, and the component picks the ID
+  (`send-upload-password-show` / `send-upload-password-hide`). Adjectives and
+  labels shared by different nouns get one message per noun
+  (`send-files-file-created` / `send-files-folder-created`). `lint:ftl` fails
+  on an en-US selector whose variants aren't plural categories.
+- **No message references** (`{ other-message }`): write the text out. To quote
+  a button, write its label literally (“Retry”) and name the button's ID in the
+  comment. `lint:ftl` fails on them in en-US.
+- **Markup stays in the sentence.** Never split a sentence around a link or
+  bold text; keep one message with inline `<strong>`, `<em>`, `<br>` or
+  `<a data-l10n-name="…">`, and render it with `L10nHtml`. The translation
+  supplies only the text and those tags; every link attribute, `href` and
+  listener comes from the component's `links`:
+
+  ```ftl
+  # Below the sign-in form; the link switches to the registration form (“register” is a verb).
+  send-login-or-register = Or <a data-l10n-name="register">register</a>
   ```
 
 - **`aria-label`, `title`, `placeholder`, `alt`** each get their own message,
@@ -84,13 +111,18 @@ python3.12 -m venv ~/.venvs/fluent-lint
 PATH="$HOME/.venvs/fluent-lint/bin:$PATH" pnpm lint:ftl
 ```
 
-`lint:ftl` runs `scripts/check-ftl.mjs` (syntax, empty values, messages
-without a value, duplicate IDs, unknown terms/messages, symlinked or oddly
-named `.ftl` files and locale folders;
-in a translation, a variable en-US lacks or a term or message the translation
-does not define is an error, a missing ID a warning)
-and then `moz-fluent-lint` with the vendored `src/l10n/linter_config.yml`. CI
-runs both in `validate.yml`.
+`lint:ftl` runs `scripts/check-ftl.mjs`, then `moz-fluent-lint` with the
+vendored `src/l10n/linter_config.yml`. CI runs both in `validate.yml`.
+check-ftl's errors:
+
+- anywhere: syntax errors, duplicate IDs, unknown terms or messages, and
+  symlinked or oddly named `.ftl` files and locale folders;
+- in en-US: empty values, messages without a value, message references, and
+  selectors other than plurals;
+- in a translation: a variable en-US lacks, or a term or message the
+  translation doesn't define.
+
+A translation missing an ID, or adding one, is only a warning.
 
 **Pseudo-locale:** `pnpm dev` generates `en-XA` (accented, ~35 % longer,
 bracketed). Open any dev page with `?locale=en-XA`: English that is still
