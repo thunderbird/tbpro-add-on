@@ -3,8 +3,9 @@
 // follow the l10n team's rules: no message references and no selectors other
 // than plurals.
 // Shipped translations (submodule, when checked out) and the unit-test German
-// must parse and use only the variables en-US has and the terms/messages they
-// define; ids they lack or add are warnings (per-message English fallback).
+// must parse, use only the variables en-US has and the terms/messages they
+// define, and keep en-US's links; ids they lack or add are warnings
+// (per-message English fallback).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -24,6 +25,8 @@ const PLURAL_CATEGORIES = new Set([
   'many',
   'other',
 ]);
+// Links L10nHtml renders: `<a data-l10n-name="…">` inside the message text.
+const LINK_NAME = /data-l10n-name="([^"]*)"/g;
 
 class References extends Visitor {
   vars = new Set();
@@ -31,6 +34,10 @@ class References extends Visitor {
   messages = new Set();
   /** Variant keys that are neither plural categories nor numbers. */
   stateKeys = new Set();
+  links = new Set();
+  visitTextElement(node) {
+    for (const [, name] of node.value.matchAll(LINK_NAME)) this.links.add(name);
+  }
   visitVariableReference(node) {
     this.vars.add(node.id.name);
   }
@@ -119,6 +126,8 @@ function unknownRefs(id, entry, defined, errors) {
   }
 }
 
+const notIn = (items, other) => [...items].filter((x) => !other.has(x));
+
 function compareToSource(id, entry, source, errors, warnings) {
   if (entry.empty) {
     warnings.push(`${entry.at}: empty value in ${id} (falls back)`);
@@ -126,10 +135,16 @@ function compareToSource(id, entry, source, errors, warnings) {
   // A term sees only the arguments its callers pass (e.g. German `$case`),
   // never the message's variables, so only messages are compared.
   if (id.startsWith('-')) return;
-  for (const name of entry.refs.vars) {
-    if (!source.refs.vars.has(name)) {
-      errors.push(`${entry.at}: ${id} uses $${name}, which ${SOURCE} lacks`);
-    }
+  for (const name of notIn(entry.refs.vars, source.refs.vars)) {
+    errors.push(`${entry.at}: ${id} uses $${name}, which ${SOURCE} lacks`);
+  }
+  // L10nHtml renders a link only under a name the component provides, so a
+  // dropped or renamed link removes the control from the page.
+  for (const name of notIn(source.refs.links, entry.refs.links)) {
+    errors.push(`${entry.at}: ${id} lacks the "${name}" link ${SOURCE} has`);
+  }
+  for (const name of notIn(entry.refs.links, source.refs.links)) {
+    errors.push(`${entry.at}: ${id} has a "${name}" link ${SOURCE} lacks`);
   }
 }
 
@@ -158,6 +173,7 @@ function sourceRules(id, entry, en, errors) {
       );
     }
   }
+  // Terms may take parameters (e.g. $capitalization); the rule is for messages.
   if (!id.startsWith('-') && entry.refs.stateKeys.size) {
     const keys = [...entry.refs.stateKeys].join(', ');
     errors.push(

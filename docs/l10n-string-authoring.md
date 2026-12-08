@@ -67,7 +67,7 @@ send-share-copy-link = Copy link for { $fileName }
   (`send-upload-password-show` / `send-upload-password-hide`). Adjectives and
   labels shared by different nouns get one message per noun
   (`send-files-file-created` / `send-files-folder-created`). `lint:ftl` fails
-  on an en-US selector whose variants aren't plural categories.
+  on an en-US message whose selector variants aren't plural categories.
 - **No message references** (`{ other-message }`): write the text out. To quote
   a button, write its label literally (“Retry”) and name the button's ID in the
   comment. `lint:ftl` fails on them in en-US.
@@ -118,9 +118,9 @@ check-ftl's errors:
 - anywhere: syntax errors, duplicate IDs, unknown terms or messages, and
   symlinked or oddly named `.ftl` files and locale folders;
 - in en-US: empty values, messages without a value, message references, and
-  selectors other than plurals;
-- in a translation: a variable en-US lacks, or a term or message the
-  translation doesn't define.
+  message selectors other than plurals;
+- in a translation: a variable en-US lacks, a term or message the translation
+  doesn't define, or a link (`data-l10n-name`) it drops, renames or adds.
 
 A translation missing an ID, or adding one, is only a warning.
 

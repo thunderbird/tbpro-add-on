@@ -51,6 +51,43 @@ describe('check-ftl', () => {
     ]);
   });
 
+  it('lets a translation use selectors and message references en-US may not', () => {
+    const { errors } = check(
+      { 'send.ftl': '-brand = Send\nm = M\nopen = Open { -brand }' },
+      {
+        de: {
+          'send.ftl':
+            '-brand = Send\n    .gender = fem\nm = M\nopen = { -brand.gender ->\n    [fem] Die { -brand } öffnen\n   *[other] { -brand } öffnen\n  } { m }',
+        },
+      }
+    );
+    expect(errors).toEqual([]);
+  });
+
+  it('fails on a translation that drops or renames a link', () => {
+    const { errors } = check(
+      {
+        'send.ftl': [
+          'register = Or <a data-l10n-name="register">register</a>',
+          'report = Confirm <a data-l10n-name="report">here</a>',
+        ].join('\n'),
+      },
+      {
+        de: {
+          'send.ftl': [
+            'register = Oder registrieren',
+            'report = Bestätigen Sie <a data-l10n-name="melden">hier</a>',
+          ].join('\n'),
+        },
+      }
+    );
+    expect(errors).toEqual([
+      'de/send.ftl:1: register lacks the "register" link en-US has',
+      'de/send.ftl:2: report lacks the "report" link en-US has',
+      'de/send.ftl:2: report has a "melden" link en-US lacks',
+    ]);
+  });
+
   it('fails on an en-US message with only attributes, which t() cannot render', () => {
     expect(
       check({ 'send.ftl': 'search =\n    .placeholder = Search files' }).errors
