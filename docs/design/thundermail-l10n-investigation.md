@@ -104,8 +104,11 @@ Library: `@fluent/bundle` + `@fluent/langneg` (Mozilla-maintained) behind a smal
 ### Conventions
 
 - Message IDs: Fluent kebab-case, prefixed by surface (`send-upload-expiration-never`, `addon-menu-sign-out`).
-- Every message carries a translator comment (`#`) explaining context and placeholders; placeholders use meaningful names (`{ $fileName }`).
-- Plurals and selects use Fluent selectors — this is the capability that justified Fluent over `messages.json`.
+- A translator comment (`#`) is added only where the ID and the text leave something open: what a placeable holds, where the text appears when that is ambiguous, grammatical role (verb vs noun), or the UI state it belongs to. Placeholders use meaningful names (`{ $fileName }`).
+- Plurals use `$count` selectors. UI state (shown/hidden, copy/copied, idle/deleting) is **not** a selector: it gets one message per state and the component picks the ID (`send-upload-password-show` / `-hide`). Adjectives and labels shared by different nouns get one message per noun (`send-files-file-created` / `send-files-folder-created`).
+- No message references (`{ other-message }`) inside a message: write the text out, and quote a button label literally (“Retry”) with a comment naming the button's ID.
+- Brand names are terms: `{ -send-brand }` (“Thunderbird Send”), `{ -send-brand-short }` (“Send”), `{ -thundermail-brand }`, `{ -thunderbird-brand }`, `{ -mozilla-brand }`. Sizes are formatted in the active locale (`formatSize`) before they reach a placeable.
+- **Markup inside a sentence** stays in one message as inline markup: `<strong>…</strong>`, `<em>`, `<br>`, and links as `<a data-l10n-name="register">register</a>`. Components render such a message with `<L10nHtml id="…" :args :links>` (`src/l10n/L10nHtml.ts`), a DOM overlay with an allowlist: the translation supplies the text and the tags above; every attribute, `href` and listener comes from the template's `links` entry for that `data-l10n-name`; any other element, and a link the template does not provide, renders as plain text; string arguments are escaped before formatting. Never pass translated text to `v-html`.
 - Reason codes are stable identifiers like Fluent IDs: never reworded, only added or deprecated.
 - **When a message's meaning changes, its ID changes** (rename or `-v2`); editing the English in place leaves stale translations of the old meaning live until someone notices. Lint cannot catch this — it is a review rule.
 - Attributes (`aria-label`, `title`, `alt`, `placeholder`) are separate messages with a role suffix (`send-upload-password-placeholder`). `t()` renders only a message's value, so Fluent attributes would never show. Attribute support is tracked in #1449.

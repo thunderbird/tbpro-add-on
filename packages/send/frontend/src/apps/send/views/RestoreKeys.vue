@@ -15,6 +15,8 @@ type Props = {
 const { restoreFromBackup, setPassphrase, message } = defineProps<Props>();
 
 const { t } = useL10n();
+// Shows the key format (six words); not localized, so the dashes stay as typed.
+const KEY_FORMAT_PLACEHOLDER = 'text - text - text - text - text - text';
 const encryptionKey = ref('');
 const validationError = ref('');
 const emit = defineEmits<{
@@ -64,7 +66,7 @@ const onContinue = async () => {
               v-model="encryptionKey"
               type="text"
               class="passphrase-input"
-              :placeholder="t('send-keys-restore-placeholder')"
+              :placeholder="KEY_FORMAT_PLACEHOLDER"
               data-testid="restore-key-input"
             />
           </div>

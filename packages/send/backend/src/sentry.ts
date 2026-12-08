@@ -1,4 +1,8 @@
-// Import with `import * as Sentry from "@sentry/node"` if you are using ESM
+// Sentry Node SDK v10 (OpenTelemetry 2.x). This module must be the FIRST thing
+// src/index.ts imports: the SDK instruments express, http, ioredis, etc. by
+// hooking their `require`, so anything required before Sentry.init() runs is
+// invisible to tracing. Compiled as CommonJS, so plain import order is enough
+// (no `--import ./instrument.js` needed).
 import * as Sentry from '@sentry/node';
 import { nodeProfilingIntegration } from '@sentry/profiling-node';
 import 'dotenv/config';
@@ -34,7 +38,8 @@ Sentry.init({
   // Performance Monitoring
   environment: process.env.NODE_ENV || 'development',
   beforeSendTransaction: (event) => {
-    if (hasExcludedUserAgent(event.request.headers)) {
+    // Root spans that did not come from an HTTP request carry no `request`.
+    if (hasExcludedUserAgent(event.request?.headers ?? {})) {
       return null;
     }
     return event;
@@ -48,7 +53,12 @@ Sentry.init({
     return shouldTrace;
   },
 
-  // Set sampling rate for profiling - this is relative to tracesSampleRate
+  // Profiling. Keeps v8's transaction-based profiling: `profilesSampleRate` is
+  // deprecated in v10 but still selects it. The v10 replacement
+  // (`profileSessionSampleRate` + `profileLifecycle`) is Continuous Profiling, a
+  // different Sentry product with its own quota: profile chunks are sent on their
+  // own, so the health-check filter in beforeSendTransaction no longer applies.
+  // Switching to it is a separate decision.
   profilesSampleRate: 1.0,
   release: VERSION,
 });

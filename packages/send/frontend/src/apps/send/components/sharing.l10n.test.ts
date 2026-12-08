@@ -40,13 +40,13 @@ describe('share links in German', () => {
   it('CreateAccessLink: labels and button', async () => {
     const wrapper = mount(CreateAccessLink, { props: { folderId: 'f1' } });
     const button = wrapper.find('[data-testid="create-share-link"]');
-    expect(button.text()).toBe('Create Access Link');
+    expect(button.text()).toBe('Create Share Link');
     expect(wrapper.find('option[value="custom"]').text()).toBe(
       'Custom date and time'
     );
     await setLocale(['de']);
     await nextTick();
-    expect(button.text()).toBe('Zugriffslink erstellen');
+    expect(button.text()).toBe('Freigabelink erstellen');
     expect(wrapper.find('.label-text').text()).toBe('Ablauf des Links');
     expect(wrapper.find('option[value="custom"]').text()).toBe(
       'Eigenes Datum und eigene Uhrzeit'

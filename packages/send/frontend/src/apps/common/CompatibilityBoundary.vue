@@ -70,11 +70,12 @@ const defaultMessage = computed(() =>
   )
 );
 const versionsText = computed(() =>
-  t('send-gate-versions', {
-    state: gate.value.minVersion ? 'required' : 'current',
-    version: clientVersion,
-    minVersion: gate.value.minVersion ?? '',
-  })
+  gate.value.minVersion
+    ? t('send-gate-version-required', {
+        version: clientVersion,
+        minVersion: gate.value.minVersion,
+      })
+    : t('send-gate-version-current', { version: clientVersion })
 );
 
 const reload = () => {

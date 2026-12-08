@@ -58,9 +58,7 @@ const copyToClipboard = async () => {
           type="button"
           class="icon-button"
           :title="
-            t('send-keys-field-visibility', {
-              state: isVisible ? 'shown' : 'hidden',
-            })
+            t(isVisible ? 'send-keys-field-hide' : 'send-keys-field-show')
           "
           @click="toggleVisibility"
         >

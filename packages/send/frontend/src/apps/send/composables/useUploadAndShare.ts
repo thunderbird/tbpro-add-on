@@ -119,7 +119,7 @@ export function useUploadAndShare() {
         expiration
       );
       if (!url) {
-        throw new Error(t('send-upload-error-no-share-url-store'));
+        throw new Error(t('send-upload-error-no-share-link'));
       }
       console.log(`I got a sharing url and it is`);
       console.log(url);

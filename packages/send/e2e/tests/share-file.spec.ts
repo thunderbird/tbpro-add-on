@@ -9,7 +9,11 @@ import { DashboardPage } from '../pages/dashboard-page';
 import { EncryptedFilesPage } from '../pages/encrypted-files-page';
 import { ShareFilePage } from '../pages/share-file-page';
 import { createUniquePngUploadFixture } from '../utils/upload-files';
-import { isMobileProject, signInAndRestoreSendKey } from '../utils/utils';
+import {
+  isBrowserStackAndroidProject,
+  isMobileProject,
+  signInAndRestoreSendKey,
+} from '../utils/utils';
 
 const FIVE_MINUTES = 5 * 60 * 1000;
 
@@ -20,7 +24,7 @@ test('share file: create share link, incorrect password, download, and revoke', 
   ],
 }, async ({ page, context }, testInfo) => {
   const isMobile = isMobileProject(testInfo.project.name);
-  const isBrowserStackAndroid = testInfo.project.name === 'android-chrome';
+  const isBrowserStackAndroid = isBrowserStackAndroidProject(testInfo.project.name);
   if (isMobile) {
     test.setTimeout(FIVE_MINUTES);
     await signInAndRestoreSendKey(page);
@@ -61,6 +65,8 @@ test('share file: create share link, incorrect password, download, and revoke', 
     await recipient.expectAccessDenied('This password is incorrect');
     await recipient.submitPassword(password, isMobile);
     await recipient.expectFileInformationVisible(fixture.fileName);
+    // BrowserStack's Android phone and tablet sessions verify Send's handoff
+    // to Chrome because the native download does not emit a Playwright event.
     await recipient.downloadAndExpectDownload(fixture, isBrowserStackAndroid);
 
     await recipientTab.close();
@@ -74,7 +80,7 @@ test('share file: create share link, incorrect password, download, and revoke', 
     const revokedRecipient = new ShareFilePage(revokedTab);
     await revokedRecipient.expectPasswordFormVisible();
     await revokedRecipient.submitPassword(password, isMobile);
-    await revokedRecipient.expectAccessDenied('Access Link is no longer valid');
+    await revokedRecipient.expectAccessDenied('This share link is no longer valid');
   } finally {
     // Do not delete the file until revocation has been checked: deletion itself
     // would make the link unusable and could hide a broken revoke operation.
@@ -84,7 +90,6 @@ test('share file: create share link, incorrect password, download, and revoke', 
       }
     } finally {
       await page.bringToFront();
-      await encryptedFiles.closeFileInfoPanelIfOpen();
       await encryptedFiles.deleteUploadedFiles([fixture.fileName], isMobile);
     }
   }

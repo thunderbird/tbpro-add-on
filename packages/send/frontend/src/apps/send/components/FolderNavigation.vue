@@ -75,11 +75,6 @@ const handleUploadKeydown = (event: KeyboardEvent) => {
   padding-inline: 0.625rem;
 }
 
-/* The message holds its own line break. */
-.upload-zone-text {
-  white-space: pre-line;
-}
-
 .upload-zone {
   display: flex;
   align-items: center;

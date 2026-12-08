@@ -2,6 +2,7 @@
 import ErrorGeneric from '@send-frontend/apps/common/errors/ErrorGeneric.vue';
 import BtnComponent from '@send-frontend/apps/send/elements/BtnComponent.vue';
 import { useL10n } from '@send-frontend/l10n';
+import L10nHtml from '@send-frontend/l10n/L10nHtml';
 import { ref } from 'vue';
 
 const { closefn, confirm, itemName, itemType } = defineProps<{
@@ -11,7 +12,7 @@ const { closefn, confirm, itemName, itemType } = defineProps<{
   itemType: 'folder' | 'file';
 }>();
 
-const { t, tAround } = useL10n();
+const { t } = useL10n();
 const isDeleting = ref(false);
 const isError = ref<string>();
 
@@ -34,13 +35,16 @@ const onConfirm = async () => {
     <ErrorGeneric :error-message="isError" />
   </div>
   <div v-else>
-    <p>
-      {{ tAround('send-confirm-delete-question', 'name', { type: itemType })[0]
-      }}<strong class="text-red-600">{{ itemName }}</strong
-      >{{
-        tAround('send-confirm-delete-question', 'name', { type: itemType })[1]
-      }}
-    </p>
+    <L10nHtml
+      tag="p"
+      class="delete-question"
+      :id="
+        itemType === 'folder'
+          ? 'send-confirm-delete-folder'
+          : 'send-confirm-delete-file'
+      "
+      :args="{ name: itemName }"
+    />
     <p v-if="itemType === 'folder'" class="mt-2 text-sm text-gray-600">
       {{ t('send-confirm-delete-contents') }}
     </p>
@@ -50,9 +54,7 @@ const onConfirm = async () => {
     <div class="flex justify-center space-x-4 mt-8">
       <BtnComponent danger :disabled="isDeleting" @click="onConfirm">
         {{
-          t('send-confirm-delete-button', {
-            state: isDeleting ? 'deleting' : 'idle',
-          })
+          t(isDeleting ? 'send-confirm-deleting' : 'send-confirm-delete-yes')
         }}
       </BtnComponent>
       <BtnComponent :disabled="isDeleting" @click="closefn">{{
@@ -65,5 +67,9 @@ const onConfirm = async () => {
 <style scoped>
 * {
   max-width: 400px;
+}
+
+.delete-question :deep(strong) {
+  color: rgb(220 38 38);
 }
 </style>

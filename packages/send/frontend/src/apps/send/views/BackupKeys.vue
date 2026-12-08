@@ -15,6 +15,7 @@ import {
 import { useRouter } from 'vue-router';
 import { useIsExtension } from '@send-frontend/composables/useIsExtension';
 import { useL10n } from '@send-frontend/l10n';
+import L10nHtml from '@send-frontend/l10n/L10nHtml';
 import RenderOnEnvironment from '@send-frontend/apps/common/RenderOnEnvironment.vue';
 
 type Props = {
@@ -26,7 +27,7 @@ type Props = {
   canRegenerate?: boolean;
 };
 
-const { t, tAround } = useL10n();
+const { t } = useL10n();
 const {
   makeBackup,
   words,
@@ -89,17 +90,9 @@ onMounted(async () => {
             {{ t('send-keys-backup-intro') }}
           </p>
 
-          <p class="mt-2">
-            {{ tAround('send-keys-backup-finalized', 'button')[0]
-            }}<strong>{{ t('send-keys-backup-button') }}</strong
-            >{{ tAround('send-keys-backup-finalized', 'button')[1] }}
-          </p>
+          <L10nHtml id="send-keys-backup-finalized" tag="p" class="mt-2" />
 
-          <p class="mt-2">
-            {{ tAround('send-keys-backup-save', 'emphasis')[0]
-            }}<strong>{{ t('send-keys-backup-never-stored') }}</strong
-            >{{ tAround('send-keys-backup-save', 'emphasis')[1] }}
-          </p>
+          <L10nHtml id="send-keys-backup-save" tag="p" class="mt-2" />
         </div>
 
         <PassphraseField

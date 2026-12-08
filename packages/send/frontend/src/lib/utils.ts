@@ -1,4 +1,4 @@
-import { t } from '@send-frontend/l10n';
+import { locale, t } from '@send-frontend/l10n';
 import { ApiConnection } from '@send-frontend/lib/api';
 import { NamedBlob } from '@send-frontend/types';
 import JSZip from 'jszip';
@@ -136,7 +136,12 @@ export function formatBytes(bytes: number, decimals: number = 2): string {
     dm = decimals,
     sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB', 'PB', 'EB', 'ZB', 'YB'],
     i = Math.floor(Math.log(bytes) / Math.log(k));
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
+  // Decimal separator follows the active locale ("18,63 GB" in German).
+  const value = new Intl.NumberFormat(locale.value, {
+    maximumFractionDigits: dm,
+    useGrouping: false,
+  }).format(bytes / Math.pow(k, i));
+  return value + ' ' + sizes[i];
 }
 
 /**

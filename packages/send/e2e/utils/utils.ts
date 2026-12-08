@@ -10,13 +10,16 @@ import {
   TIMEOUT_30_SECONDS,
 } from "../const/const";
 
-const MOBILE_PROJECT_NAMES = new Set([
-  'Google-Pixel-7-View',
+const BROWSERSTACK_ANDROID_PROJECT_NAMES = new Set([
   'android-chrome',
+  'android-galaxy-tab',
 ]);
 
+export const isBrowserStackAndroidProject = (projectName: string) =>
+  BROWSERSTACK_ANDROID_PROJECT_NAMES.has(projectName);
+
 export const isMobileProject = (projectName: string) =>
-  MOBILE_PROJECT_NAMES.has(projectName);
+  projectName === 'Google-Pixel-7-View' || isBrowserStackAndroidProject(projectName);
 
 /**
  * Navigate to TB Send (at the TB_SEND_BASE_URL in the test/e2e/.env file). If already signed in

@@ -3,11 +3,10 @@ import LoadingComponent from '@send-frontend/apps/common/LoadingComponent.vue';
 import { useL10n } from '@send-frontend/l10n';
 import { trpc } from '@send-frontend/lib/trpc';
 import { useQuery } from '@tanstack/vue-query';
-import prettyBytes from 'pretty-bytes';
 import { computed } from 'vue';
 import ProgressBarDashboard from '../components/ProgressBarDashboard.vue';
 
-const { t } = useL10n();
+const { t, formatSize } = useL10n();
 const {
   data: size,
   error,
@@ -20,8 +19,8 @@ const {
 });
 
 const activeText = computed(() => {
-  const activeText = prettyBytes(size.value.active);
-  const limitText = prettyBytes(size.value.limit);
+  const activeText = formatSize(size.value.active);
+  const limitText = formatSize(size.value.limit);
 
   return t('send-storage-used', { used: activeText, limit: limitText });
 });

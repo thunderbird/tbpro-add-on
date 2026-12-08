@@ -115,7 +115,7 @@ const showForm = ref(false);
           class="flex flex-col gap-1"
         >
           <span class="text-xs font-semibold text-gray-600">{{
-            t('send-files-created')
+            t('send-files-folder-created')
           }}</span>
           <div class="text-xs">{{ folderStore.selectedFolder.createdAt }}</div>
         </label>
@@ -124,7 +124,7 @@ const showForm = ref(false);
           class="flex flex-col gap-1"
         >
           <span class="text-xs font-semibold text-gray-600">{{
-            t('send-files-modified')
+            t('send-files-folder-modified')
           }}</span>
           <div class="text-xs">{{ folderStore.selectedFolder.updatedAt }}</div>
         </label>
