@@ -312,8 +312,7 @@ send-download-confirm-intro = You’re about to download a file through { -send-
 send-download-confirm-not-scanned = Files sent with { -send-brand-short } are end-to-end encrypted and aren’t scanned for viruses or malware.
 send-download-confirm-trust = Only download files you trust.
 send-download-confirm-security = Use your own security software to protect your device.
-# MZLA Technologies is a company name; do not translate it.
-send-download-confirm-liability = MZLA Technologies is not responsible for any issues resulting from this download.
+send-download-confirm-liability = { -thunderbird-brand } is not responsible for any issues resulting from this download.
 # Link to the support site.
 send-download-support = Support
 send-download-privacy-policy = Privacy Policy
