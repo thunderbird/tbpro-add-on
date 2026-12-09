@@ -10,7 +10,7 @@ RUN apt update -y && apt upgrade -y
 # Exact pnpm version, the same pin as packages/send/frontend/deploy.dockerfile.
 # The pnpm package has no install scripts, so --ignore-scripts changes nothing
 # but keeps it that way.
-RUN npm install -g --ignore-scripts pnpm@10.34.9
+RUN npm install -g --ignore-scripts pnpm@12.16.1
 
 WORKDIR /app
 
@@ -32,8 +32,8 @@ RUN sh scripts/standalone-lockfile.sh
 COPY prisma ./prisma
 # --frozen-lockfile: install exactly the versions in the root lockfile, and fail
 # the build if package.json has drifted from it. Lifecycle scripts are blocked by
-# default in pnpm 10; only the root workspace's onlyBuiltDependencies allowlist
-# (prisma, sentry, ...) may run them, as in every other install in this repo.
+# default; only the root workspace's allowBuilds allowlist (prisma, sentry, ...)
+# may run them, as in every other install in this repo.
 RUN pnpm install --frozen-lockfile
 
 # Remaining source copied AFTER install so source changes don't bust the dep layer cache.

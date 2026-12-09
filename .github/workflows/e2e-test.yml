@@ -28,6 +28,12 @@ permissions:
   packages: read
   contents: read
 
+# The devcontainer image sets PNPM_HOME to a literal "~/...", which pnpm reads as
+# a relative path, so it cannot install the "packageManager" version from
+# package.json. Container jobs run with HOME=/github/home; no host job here runs pnpm.
+env:
+  PNPM_HOME: /github/home/.local/share/pnpm
+
 jobs:
   detect-changes:
     runs-on: ubuntu-24.04
@@ -223,6 +229,8 @@ jobs:
       - name: Install pinned Node via mise
         working-directory: packages/send/e2e
         run: |
+          # mise.toml (unlike .tool-versions) must be trusted, and CI can't answer the prompt.
+          mise trust "$GITHUB_WORKSPACE/mise.toml"
           mise install
           mise exec -- node --version
 
