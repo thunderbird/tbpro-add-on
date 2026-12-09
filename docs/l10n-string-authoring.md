@@ -122,8 +122,9 @@ check-ftl's errors:
   symlinked or oddly named `.ftl` files and locale folders;
 - in en-US: empty values, messages without a value, message references, and
   message selectors other than plurals;
-- in a translation: a variable en-US lacks, a term or message the translation
-  doesn't define, or a link (`data-l10n-name`) it drops, renames or adds.
+- in a translation: a variable en-US lacks, a message the translation doesn't
+  define, a term neither it nor en-US's `brands.ftl` defines, or a link
+  (`data-l10n-name`) it drops, renames or adds.
 
 A translation missing an ID, or adding one, is only a warning.
 
