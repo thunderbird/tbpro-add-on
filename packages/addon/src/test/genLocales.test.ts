@@ -63,8 +63,21 @@ describe('gen-locales', () => {
       path.join(LOCALES_DIR, 'en-US', 'brands.ftl'),
       'utf8'
     );
-    const de = sourcesFor('de');
-    expect(de[de.length - 1]).toBe(brands);
+    // A stand-in locale folder, so the test needs no submodule checkout.
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gen-locales-'));
+    try {
+      fs.writeFileSync(
+        path.join(dir, 'addon.ftl'),
+        'addon-open = { -appointment-brand } öffnen\n'
+      );
+      const de = sourcesFor('de', dir);
+      expect(de[de.length - 1]).toBe(brands);
+      expect(buildMessages('de', de)).toEqual({
+        open: { message: 'Appointment öffnen' },
+      });
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
     expect(sourcesFor('en-US').filter((s) => s === brands)).toHaveLength(1);
     // The locale's own term wins over the appended English one.
     expect(

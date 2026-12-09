@@ -93,8 +93,7 @@ export function translatedLocales(
   });
 }
 
-function readSources(locale) {
-  const dir = localeDir(locale);
+function readSources(dir) {
   return fs
     .readdirSync(dir)
     .filter((f) => f.endsWith('.ftl'))
@@ -103,8 +102,8 @@ function readSources(locale) {
 }
 
 /** A locale's .ftl files, plus the English brand terms for any it leaves out. */
-export function sourcesFor(locale) {
-  const sources = readSources(locale);
+export function sourcesFor(locale, dir = localeDir(locale)) {
+  const sources = readSources(dir);
   if (locale === DEFAULT_LOCALE) return sources;
   const brands = path.join(LOCALES_DIR, DEFAULT_LOCALE, 'brands.ftl');
   return [...sources, fs.readFileSync(brands, 'utf8')];
@@ -129,7 +128,7 @@ export function main() {
 
   // The default locale must cover the manifest, or Thunderbird shows raw
   // __MSG_ keys as the add-on name.
-  const defaults = buildMessages(DEFAULT_LOCALE, readSources(DEFAULT_LOCALE));
+  const defaults = buildMessages(DEFAULT_LOCALE, sourcesFor(DEFAULT_LOCALE));
   const missing = manifestKeys(fs.readFileSync(MANIFEST, 'utf8')).filter(
     (key) => !defaults[key]
   );
