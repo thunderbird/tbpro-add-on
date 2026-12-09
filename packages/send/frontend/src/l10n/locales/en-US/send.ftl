@@ -3,16 +3,9 @@
 # leave something open: placeables, where the text appears, grammar, state.
 # Markup: only <strong>, <em>, <br> and <a data-l10n-name="…"> are rendered.
 # Keep the tags and the data-l10n-name values; translate the text inside them.
+# Brand names are terms, defined in brands.ftl.
 
-## Brand terms (never translated)
-
--send-brand = Thunderbird Send
--send-brand-short = Send
--thundermail-brand = Thundermail
--thunderbird-brand = Thunderbird
--mozilla-brand = Mozilla
-
-## German-proof slice (week 1): a handful of visible strings across surfaces.
+## Shared strings: upload window, sign-out, copying links, the generic error.
 
 # Title of the upload window opened from the message compose window.
 send-popup-title = Share with { -send-brand }
@@ -30,7 +23,7 @@ send-link-copied = Link copied
 # Shown when the server reports a failure we have no specific text for.
 send-error-unknown = Something went wrong. Please try again.
 
-## Upload flow (#1088 batch 1): drop zone, progress, upload steps, errors.
+## Upload flow: drop zone, progress, upload steps, errors.
 
 # Screen-reader label of the region shown while files upload.
 send-upload-in-progress-label = Files are being uploaded
@@ -83,11 +76,11 @@ send-upload-success-count =
         [one] Successfully uploaded { $count } file
        *[other] Successfully uploaded { $count } files
     }
-# { $count } uploaded files, { $failed } failed files.
+# { $count } uploaded files, { $failed } the number of files that failed.
 send-upload-partial-failure =
     { $count ->
-        [one] Uploaded { $count } file, { $failed } failed
-       *[other] Uploaded { $count } files, { $failed } failed
+        [one] Uploaded { $count } file (failed: { $failed })
+       *[other] Uploaded { $count } files (failed: { $failed })
     }
 # { $message } is a technical detail, usually English.
 send-upload-error-processing = Error processing files: { $message }
@@ -100,7 +93,7 @@ send-upload-error-size-exceeded = Your upload exceeds the maximum upload size ({
 # { $max } is a localized size like “2.5 GB”.
 send-upload-error-file-too-big = Your file size is not supported, please try with files smaller than { $max }
 send-upload-error-storage-limit = Uploading this file would exceed your storage limit. Please delete some files and try again.
-send-upload-error-storage-limit-alert = Error uploading { $fileName }; Uploading this file would exceed your storage limit. Please delete some files and try again.
+send-upload-error-storage-limit-alert = Error uploading { $fileName }. Uploading this file would exceed your storage limit. Please delete some files and try again.
 # Fallback when an upload fails without a more specific message.
 send-upload-error-generic = There was an error uploading your file, please try again or raise an issue
 # Fallback on the upload error step when no other message is available.
@@ -185,7 +178,7 @@ send-upload-success-description = Share this link with your recipient. They will
 # Copies the share link.
 send-upload-button-copy = Copy
 
-## Files list and folder navigation (#1088 batch 2).
+## Files list and folder navigation.
 
 send-files-title = Your Files
 # { $message } is a technical detail, usually English.
@@ -299,8 +292,8 @@ send-download-filesize = Filesize
 send-download-not-available = Not available
 # Shows or hides the file checksum.
 send-download-view-checksum = View checksum
-# SHA256 is the name of the algorithm.
-send-download-checksum-label = Hash (SHA256)
+# SHA-256 is the name of the algorithm.
+send-download-checksum-label = Hash (SHA-256)
 # Tooltip of the button that copies the checksum.
 send-download-checksum-copy = Copy to clipboard
 # The same tooltip for 2 seconds after a click.
@@ -312,8 +305,7 @@ send-download-confirm-intro = You’re about to download a file through { -send-
 send-download-confirm-not-scanned = Files sent with { -send-brand-short } are end-to-end encrypted and aren’t scanned for viruses or malware.
 send-download-confirm-trust = Only download files you trust.
 send-download-confirm-security = Use your own security software to protect your device.
-# MZLA Technologies is a company name; do not translate it.
-send-download-confirm-liability = MZLA Technologies is not responsible for any issues resulting from this download.
+send-download-confirm-liability = { -company-name } is not responsible for any issues resulting from this download.
 # Link to the support site.
 send-download-support = Support
 send-download-privacy-policy = Privacy Policy
@@ -352,28 +344,30 @@ send-download-error-no-pieces = No valid pieces found
 
 ## Sign-in and startup problems (also shown before the main app loads).
 
-send-login-required = You need to log in to your { -mozilla-brand } account. Make sure you’re in the allow list for alpha access.
+send-login-required = You need to log in to your { -mozilla-account-brand }. Make sure you’re in the allow list for alpha access.
 # Button that runs the check again; the texts below quote its label.
 send-boot-button-retry = Retry
 send-boot-cookies-blocked-title = { -thunderbird-brand } is blocking cookies for { -send-brand-short }
 # The quoted names are settings; use their names in the localized application.
-# “Retry” is the button above (send-boot-button-retry); use the same translation.
+# “→” separates menu levels; point it the other way (“←”) in right-to-left
+# languages. “Retry” is the button above (send-boot-button-retry); use the same
+# translation.
 send-boot-cookies-blocked-body = { -send-brand-short } stores a cookie to keep you signed in, and your browser is currently refusing it. Open Settings → Privacy & Security → Web Content and turn on “Accept cookies from sites”. If that is already on, also set “Accept third-party cookies” to “From visited”. Then choose “Retry”.
 send-boot-storage-blocked-title = { -thunderbird-brand } is blocking storage for { -send-brand-short }
-# Same settings and “Retry” button as above.
+# Same settings, “→” and “Retry” button as above.
 send-boot-storage-blocked-body = { -send-brand-short } keeps your sign-in state and encryption keys in browser storage, and your browser is refusing access to it. This happens when all cookies are blocked. Open Settings → Privacy & Security → Web Content and turn on “Accept cookies from sites”, then choose “Retry”.
 send-boot-app-load-failed-title = { -send-brand-short } could not start
 # “Retry” is the button label (send-boot-button-retry); use the same translation.
 send-boot-app-load-failed-body = The application failed to load. Choose “Retry” to reload the page. If this keeps happening, please let us know.
 
-## Navigation and app shell (#1088 batch 3): header, footer, user menu.
+## Navigation and app shell: header, footer, user menu.
 
 # Header and footer link to the account overview page.
 send-nav-dashboard = Dashboard
 send-nav-manage-files = Manage Files
 send-nav-settings = Settings
 # Footer link to the sign-in page, shown while signed out.
-send-nav-login = Login
+send-nav-login = Log in
 # Footer link to the service status page.
 send-nav-status = Status
 send-nav-support = Need help? Visit Support
@@ -432,22 +426,25 @@ send-welcome-send-button = Set encryption password
 
 send-settings-title = Settings
 send-settings-delete-failed = Something went wrong deleting your data. Please try again.
-# Greeting; the user’s name follows on its own line.
-send-dashboard-welcome = Welcome,
+# Dashboard greeting. { $name } is the user’s name; the first line is shown in
+# small capital letters, the rest below it.
+send-dashboard-greeting =
+    Welcome,
+    { $name }
 send-storage-title = { -send-brand-short } Storage
 # { $used } and { $limit } are localized sizes, e.g. “2 GB of 20 GB”.
 send-storage-used = { $used } of { $limit }
 send-support-title = Need Support?
-send-support-account = Need help with your account? →
-send-support-desktop = Troubleshooting for desktop →
-send-support-encryption = Learn more about encryption →
-send-support-export = Export your data →
+send-support-account = Need help with your account?
+send-support-desktop = Troubleshooting for desktop
+send-support-encryption = Learn more about encryption
+send-support-export = Export your data
 send-security-title = Security & Privacy
 send-security-description = Download a backup of your active encryption key, or reset your account if your key becomes locked or inaccessible.
 # Opens the encryption key settings.
 send-security-key-button = Encryption Key
 send-security-recover-button = Recover Access
-send-security-locked = Files access is locked. Restore or reset your encryption key to access file storage.
+send-security-locked = File access is locked. Restore or reset your encryption key to access file storage.
 send-security-learn-more = Learn more
 # Card for users who don’t have the desktop app yet.
 send-dashboard-desktop-description = To use { -send-brand-short } in { -thunderbird-brand } Desktop, install it and sign in from the { -thunderbird-brand } menu.
@@ -589,12 +586,12 @@ send-report-link = Report it
 # The link sends the report.
 send-report-confirm = Please confirm your report <a data-l10n-name="report">here</a>
 
-## Sign-in forms and authentication pages (#1088 batch 4).
+## Sign-in forms and authentication pages.
 
 send-login-email-label = Email
 send-login-password-label = Password
 # Submits the sign-in form (a verb).
-send-login-button = Login
+send-login-button = Log in
 send-login-error-email = Please enter a valid email address
 send-login-error-password = Password must be at least 12 characters long and contain at least one number and one special character
 send-register-confirm-label = Confirm Password
@@ -612,8 +609,8 @@ send-auth-redirecting-dashboard = Redirecting to your dashboard…
 send-auth-failed = Authentication failed
 send-auth-error-backend = Backend authentication failed
 # The page that finishes signing in from the add-on was opened without a sign-in in progress.
-send-auth-error-no-addon-token = No pending addon token found in storage
-send-auth-error-addon-token-timeout = Timed out waiting for pending addon token
+send-auth-error-no-addon-token = No pending add-on token found in storage
+send-auth-error-addon-token-timeout = Timed out waiting for pending add-on token
 # Three animated dots follow it.
 send-auth-completing = Completing authentication
 
@@ -700,7 +697,7 @@ send-page-title = { -send-brand-short } – { -thunderbird-brand }
 send-management-page-title = { -send-brand } Settings
 # Share link page when the link has no files left.
 send-download-link-inactive = This link is no longer active. Please reach out to the sender for a new download link.
-send-upload-error-storage-exceeded = You have exceeded your storage limit. Please remove files to continue uploading. Try re opening this page after freeing up space.
+send-upload-error-storage-exceeded = You have exceeded your storage limit. Please remove files to continue uploading. Try reopening this page after freeing up space.
 send-upload-error-suspicious-alert = Warning: This file has been reported as suspicious. You cannot upload it. If you believe this is an error, please contact support.
 send-upload-error-suspicious = Suspicious file detected
 send-download-error-suspicious = File has been reported as suspicious

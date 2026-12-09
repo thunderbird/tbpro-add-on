@@ -39,6 +39,7 @@ const ENGLISH_DENYLIST = [
   "Send",
   "Thank you",
   "Login",
+  "Log in",
   "Register",
   "Email",
   "Sign In",

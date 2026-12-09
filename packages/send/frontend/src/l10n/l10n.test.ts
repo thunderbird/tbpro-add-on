@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const { captureMessage } = vi.hoisted(() => ({ captureMessage: vi.fn() }));
 vi.mock('@sentry/vue', () => ({ captureMessage }));
 
-import { loadBundle, resetBundleCache } from './bundles';
+import { loadBundle, makeBundle, resetBundleCache } from './bundles';
 import {
   AVAILABLE_LOCALES,
   DEFAULT_LOCALE,
@@ -19,6 +19,8 @@ import {
   t,
 } from './index';
 import { requestedLocales } from './negotiate';
+import enUSAddon from './locales/en-US/addon.ftl?raw';
+import enUSSend from './locales/en-US/send.ftl?raw';
 
 describe('negotiate', () => {
   it('always ends the chain with en-US', () => {
@@ -37,6 +39,25 @@ describe('negotiate', () => {
 
   it('lists available locales sorted', () => {
     expect([...AVAILABLE_LOCALES]).toEqual([...AVAILABLE_LOCALES].sort());
+  });
+});
+
+describe('brand terms', () => {
+  it('are defined only in brands.ftl', () => {
+    expect(enUSSend).not.toMatch(/^-[a-z]/m);
+    expect(enUSAddon).not.toMatch(/^-[a-z]/m);
+  });
+
+  it("fall back to English when a locale leaves them out, and keep the locale's own", () => {
+    const bundle = makeBundle('xx', [
+      '-send-brand = Envoi Thunderbird\nwithout = { -thundermail-brand }\nwith = { -send-brand }',
+    ]);
+    const format = (id: string) => {
+      const value = bundle.getMessage(id)?.value;
+      return value ? bundle.formatPattern(value) : null;
+    };
+    expect(format('without')).toBe('Thundermail');
+    expect(format('with')).toBe('Envoi Thunderbird');
   });
 });
 
