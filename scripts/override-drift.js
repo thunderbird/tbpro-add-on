@@ -74,7 +74,9 @@ function npmView(...fields) {
 
 // --- Parse the lockfile -------------------------------------------------------
 
-const lock = yaml.load(fs.readFileSync(path.join(root, 'pnpm-lock.yaml'), 'utf8'));
+// pnpm 11+ writes the lockfile as two YAML documents: first the pnpm version
+// pinned by "packageManager", then the workspace's own lockfile. Use the last.
+const lock = yaml.loadAll(fs.readFileSync(path.join(root, 'pnpm-lock.yaml'), 'utf8')).at(-1);
 const workspace = yaml.load(fs.readFileSync(path.join(root, 'pnpm-workspace.yaml'), 'utf8'));
 const overridesRaw = workspace.overrides || {};
 
