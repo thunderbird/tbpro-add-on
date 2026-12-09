@@ -39,6 +39,7 @@ pnpm --filter send-suite run setup
 (There is also a `setup:local`, which flips the public-login flags on afterwards. The samples
 ship those flags on, so it does nothing `setup` doesn't; CI still calls it.)
 
+
 ### Setting up the environment
 
 > Upgrade note (existing checkouts): the backend now declares a Prisma
@@ -132,11 +133,20 @@ on by default: both `.env.sample` files ship `ALLOW_PUBLIC_LOGIN=true` and
 
 ### Using the webapp
 
-- Visit `https://localhost:8088/` and accept the self-signed certificate
-  - In Firefox, you'll want to add an exception for this certificate
-- Then, you can open `http://localhost:5173/`
-- Click the `Profile` link in the sidebar and click `Log into Moz Acct`
-- After logging in, go to `My Files` in the sidebar
+1. Visit `https://localhost:8088/` and accept the self-signed certificate
+  
+    In Firefox, you'll want to add an exception for this certificate. To do this you will need to go to Manage Certificates. First go to your Settings and select `Privacy & Security`. Under `Connection and software security` select `Advanced Settings`, then go `Manage Certificates` under `Certificates`.
+
+    Next you will add the certificate using these steps:
+      1. Click on Servers tab
+      2. Click on "Add Exception"
+      3. Add https://localhost:8088
+      4. Click "Get Certificate"
+      5. Click "Confirm Security Exception"
+
+2. Then, you can open `http://localhost:5173/`
+3. Click the `Profile` link in the sidebar and click `Log into Moz Acct`
+4. After logging in, go to `My Files` in the sidebar
 
 From here, you can do things like create folders, upload files to folders, and create share links. (Note that the share links will only be valid on your machines, since they'll have `localhost` addresses.)
 
