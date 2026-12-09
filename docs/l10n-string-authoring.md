@@ -10,6 +10,7 @@ Every string a user can see in the Send web app or the Thundermail add-on is a
 |---|---|
 | `locales/en-US/send.ftl` | Send UI (web app and add-on pages). **The English source of truth: edit here.** |
 | `locales/en-US/addon.ftl` | Add-on shell: app menu, manifest strings (`addon-*` → `_locales/*/messages.json`). |
+| `locales/en-US/brands.ftl` | Brand terms (`-send-brand`, …) that both files use. A locale that leaves a term out gets the English one. |
 | `locales/translations/` | Git submodule → [thundermail-add-on-l10n](https://github.com/thunderbird/thundermail-add-on-l10n). Translations, written by Pontoon. **Never edit here.** Its `en-US/` is a bot-synced copy and is ignored at runtime. |
 | `shipped.mjs` | `SHIPPED_LOCALES`: the translations the product loads. The submodule may hold more (e.g. machine pretranslations awaiting review); only these ship. |
 | `locales/en-XA/` | Pseudo-locale generated from en-US (gitignored). |
@@ -50,8 +51,10 @@ send-share-copy-link = Copy link for { $fileName }
   placeable.
 - **Brand terms** are never typed out: `{ -send-brand }` (Thunderbird Send),
   `{ -send-brand-short }` (Send), `{ -thundermail-brand }`,
-  `{ -thunderbird-brand }`, `{ -mozilla-brand }`. They are defined once in
-  `send.ftl` and never translated.
+  `{ -thunderbird-brand }`, `{ -mozilla-account-brand }` (Mozilla account),
+  `{ -appointment-brand }`, `{ -company-name }`. They are defined once in
+  `brands.ftl` and stay in English unless the comment on a term says
+  otherwise.
 - **Plurals** select on `$count` and always end with a `*[other]` default:
 
   ```ftl
@@ -144,7 +147,7 @@ the tests do not depend on the pin. Don't add German for new strings there:
 new tests assert on `en-XA` or an inline `FluentResource`, so German is only
 ever written in Pontoon.
 
-**Shipping a locale** = one line in `src/l10n/shipped.mjs` (plus its two file
+**Shipping a locale** = one line in `src/l10n/shipped.mjs` (plus its file
 paths in `src/l10n/sources.ts`, which a unit test keeps in step) and a
 translations pin bump, after the l10n team approves the locale. The web app,
 the add-on's `_locales` and `lint:ftl` all read that list; locales outside it
