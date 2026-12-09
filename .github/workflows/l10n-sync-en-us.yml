@@ -61,7 +61,8 @@ jobs:
       - name: Copy en-US into the l10n repo
         run: |
           mkdir -p l10n/en-US
-          cp add-on/packages/send/frontend/src/l10n/locales/en-US/send.ftl \
+          cp add-on/packages/send/frontend/src/l10n/locales/en-US/brands.ftl \
+             add-on/packages/send/frontend/src/l10n/locales/en-US/send.ftl \
              add-on/packages/send/frontend/src/l10n/locales/en-US/addon.ftl \
              l10n/en-US/
           git -C l10n status --short

@@ -157,15 +157,26 @@ describe('check-ftl', () => {
     }
   });
 
-  it('fails on a translation using a variable en-US lacks or a term it does not define', () => {
+  it('fails on a translation using a variable en-US lacks or a term no one defines', () => {
     const { errors } = check(
       { 'send.ftl': '-brand = Send\ngreeting = Hello { $name } { -brand }' },
-      { de: { 'send.ftl': 'greeting = Hallo { $user } von { -brand }' } }
+      { de: { 'send.ftl': 'greeting = Hallo { $user } von { -marke }' } }
     );
     expect(errors).toEqual([
       'de/send.ftl:1: greeting uses $user, which en-US lacks',
-      'de/send.ftl:1: greeting references unknown term -brand',
+      'de/send.ftl:1: greeting references unknown term -marke',
     ]);
+  });
+
+  it("lets a translation use en-US's brand terms without defining them", () => {
+    const { errors } = check(
+      {
+        'brands.ftl': '-brand = Send',
+        'send.ftl': 'greeting = Hello from { -brand }',
+      },
+      { de: { 'send.ftl': 'greeting = Hallo von { -brand }' } }
+    );
+    expect(errors).toEqual([]);
   });
 
   it('checks references inside a translated term', () => {

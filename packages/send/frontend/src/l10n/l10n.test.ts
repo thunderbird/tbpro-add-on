@@ -59,16 +59,23 @@ describe('byLocale', () => {
   });
 
   it.skipIf(!fs.existsSync(path.join(__dirname, 'locales/translations/de')))(
-    'globs both files of exactly the shipped locales from the submodule',
+    'globs every file of exactly the shipped locales from the submodule',
     () => {
+      // Every declared file the submodule has must be globbed; brands.ftl is
+      // optional (English terms fill in), addon.ftl and send.ftl are not.
       const byName = (a: string, b: string) => a.localeCompare(b);
-      expect(Object.keys(TRANSLATIONS).sort(byName)).toEqual(
-        SHIPPED_LOCALES.flatMap((locale) =>
-          ['addon.ftl', 'send.ftl'].map(
-            (file) => `./locales/translations/${locale}/${file}`
-          )
-        ).sort(byName)
+      const present = SHIPPED_LOCALES.flatMap((locale) =>
+        ['addon.ftl', 'brands.ftl', 'send.ftl']
+          .map((file) => `./locales/translations/${locale}/${file}`)
+          .filter((file) => fs.existsSync(path.join(__dirname, file)))
       );
+      expect(Object.keys(TRANSLATIONS).sort(byName)).toEqual(
+        present.sort(byName)
+      );
+      for (const locale of SHIPPED_LOCALES) {
+        expect(present).toContain(`./locales/translations/${locale}/send.ftl`);
+        expect(present).toContain(`./locales/translations/${locale}/addon.ftl`);
+      }
     }
   );
 

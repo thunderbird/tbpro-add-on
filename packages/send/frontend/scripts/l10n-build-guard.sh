@@ -1,9 +1,10 @@
 #!/bin/sh
 ### Release guards for the translations submodule (#1090).
 ###   require     -- fail unless the submodule holds send.ftl and addon.ftl
-###                  (the files l10n.toml declares) for every SHIPPED_LOCALES
-###                  entry, so production cannot ship English, or if it holds
-###                  anything but plainly named regular files and directories.
+###                  for every SHIPPED_LOCALES entry, so production cannot ship
+###                  English (brands.ftl is optional: English terms fill in),
+###                  or if it holds anything but plainly named regular files
+###                  and directories.
 ###   dist <dir>  -- fail if anything from the l10n repo (.github/, l10n.toml,
 ###                  raw .ftl) was copied into build output; Vite inlines the
 ###                  .ftl it needs, and Firefox reads a stray folder as a locale.

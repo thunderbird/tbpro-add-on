@@ -26,12 +26,17 @@ export function byLocale(
 }
 
 // Literal paths for each shipped locale's files (the ones l10n.toml
-// declares): Vite emits a chunk for every glob match, so a broader glob would
-// bundle unshipped locales, and Vite reads a `?` in a matched file name as a
-// query (`x.js?worker&.ftl` would bundle `x.js`). A test keeps the locales
-// here in step with shipped.mjs.
+// declares; brands.ftl may be missing, as English terms fill in): Vite emits a
+// chunk for every glob match, so a broader glob would bundle unshipped
+// locales, and Vite reads a `?` in a matched file name as a query
+// (`x.js?worker&.ftl` would bundle `x.js`). A test keeps the locales here in
+// step with shipped.mjs.
 export const TRANSLATIONS = import.meta.glob<string>(
-  ['./locales/translations/de/send.ftl', './locales/translations/de/addon.ftl'],
+  [
+    './locales/translations/de/brands.ftl',
+    './locales/translations/de/send.ftl',
+    './locales/translations/de/addon.ftl',
+  ],
   { query: '?raw', import: 'default' }
 );
 

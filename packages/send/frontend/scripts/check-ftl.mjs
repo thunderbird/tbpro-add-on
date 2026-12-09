@@ -3,9 +3,9 @@
 // follow the l10n team's rules: no message references and no selectors other
 // than plurals.
 // Shipped translations (submodule, when checked out) and the unit-test German
-// must parse, use only the variables en-US has and the terms/messages they
-// define, and keep en-US's links; ids they lack or add are warnings
-// (per-message English fallback).
+// must parse, use only the variables en-US has, the messages they define and
+// the terms they or en-US's brands.ftl define, and keep en-US's links; ids
+// they lack or add are warnings (per-message English fallback).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -116,10 +116,10 @@ function collect(locale, files, errors) {
 }
 
 // References resolve in the entry's own bundle, so a translation must define
-// the terms and messages it uses.
-function unknownRefs(id, entry, defined, errors) {
+// the messages it uses; terms it leaves out come from en-US (brands.ftl).
+function unknownRefs(id, entry, defined, errors, fallback = new Map()) {
   for (const term of entry.refs.terms) {
-    if (!defined.has(`-${term}`)) {
+    if (!defined.has(`-${term}`) && !fallback.has(`-${term}`)) {
       errors.push(`${entry.at}: ${id} references unknown term -${term}`);
     }
   }
@@ -208,7 +208,7 @@ export function check(source, locales = {}) {
         // Translations may define their own terms; stray messages are unused.
         warnings.push(`${entry.at}: ${id} is not in ${SOURCE} (unused)`);
       }
-      unknownRefs(id, entry, translated, errors);
+      unknownRefs(id, entry, translated, errors, en);
     }
     const missing = missingWarning(locale, en, translated);
     if (missing) warnings.push(missing);
