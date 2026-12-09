@@ -97,6 +97,9 @@ describe('download pages in German', () => {
       props: { closefn: vi.fn(), confirm: vi.fn() },
     });
     expect(wrapper.find('h2').text()).toBe('Before you download');
+    expect(wrapper.text()).toContain(
+      'Thunderbird Technologies Corporation is not responsible for any issues resulting from this download.'
+    );
     await setLocale(['de']);
     await nextTick();
     expect(wrapper.find('h2').text()).toBe('Bevor Sie herunterladen');
@@ -106,6 +109,10 @@ describe('download pages in German', () => {
     expect(wrapper.text()).toContain(
       'Sie laden gleich eine Datei über Thunderbird Send herunter.'
     );
+    expect(wrapper.text()).toContain(
+      'Thunderbird Technologies Corporation ist nicht für Probleme verantwortlich, die sich aus diesem Download ergeben.'
+    );
+    expect(wrapper.text()).not.toContain('MZLA');
   });
 
   it('ManageFiles and SendAddonDashboard: cards', async () => {

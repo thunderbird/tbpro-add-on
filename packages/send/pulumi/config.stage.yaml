@@ -85,6 +85,7 @@ resources:
           listener_port: 443
           listener_proto: HTTPS
           listener_cert_arn: arn:aws:acm:eu-central-1:768512802988:certificate/871e3f03-e3f8-4503-b6cc-1e4884e44285
+          ssl_policy: ELBSecurityPolicy-TLS13-1-2-Res-2021-06
           container_port: 8080
           container_name: backend
           # "name" field is arbitrary, but must be unique and no longer than 32 chars

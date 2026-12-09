@@ -48,7 +48,7 @@ export class DashboardPage {
       .first();
     this.encryptionKeyButton = this.page.getByTestId('recover-access-button');
     this.lockedAccessMessage = this.page.getByText(
-      'Files access is locked. Restore or reset your encryption key to access file storage.'
+      'File access is locked. Restore or reset your encryption key to access file storage.'
     );
     this.needSupportHeading = this.page.getByRole('heading', { name: 'Need Support?' });
     this.getAddonButton = this.page.getByRole('button', { name: 'Download' });

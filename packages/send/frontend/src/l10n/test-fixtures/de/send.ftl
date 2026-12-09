@@ -1,12 +1,6 @@
 # Test fixture: frozen copy of the hand-written German (#1090). Unit tests
 # only; the shipped German comes from the translations submodule.
 
--send-brand = Thunderbird Send
--send-brand-short = Send
--thundermail-brand = Thundermail
--thunderbird-brand = Thunderbird
--mozilla-brand = Mozilla
-
 send-popup-title = Mit { -send-brand } teilen
 send-upload-progress =
     { $count ->
@@ -20,7 +14,7 @@ send-link-copied = Link kopiert
 # Intentionally left untranslated so the fallback drill has a real gap:
 # send-error-unknown
 
-## Hochladen (#1088, Teil 1)
+## Hochladen
 
 send-upload-in-progress-label = Dateien werden hochgeladen
 send-upload-dropzone-label = Dateien hier ablegen oder klicken, um Dateien zum Hochladen auszuwählen
@@ -64,8 +58,8 @@ send-upload-success-count =
     }
 send-upload-partial-failure =
     { $count ->
-        [one] { $count } Datei hochgeladen, { $failed } fehlgeschlagen
-       *[other] { $count } Dateien hochgeladen, { $failed } fehlgeschlagen
+        [one] { $count } Datei hochgeladen (fehlgeschlagen: { $failed })
+       *[other] { $count } Dateien hochgeladen (fehlgeschlagen: { $failed })
     }
 send-upload-error-processing = Fehler beim Verarbeiten der Dateien: { $message }
 send-upload-error-file-failed = Hochladen von { $fileName } fehlgeschlagen: { $message }
@@ -73,7 +67,7 @@ send-upload-error-unknown-detail = Unbekannter Fehler
 send-upload-error-size-exceeded = Ihr Upload überschreitet die maximale Upload-Größe ({ $max }). Bitte entfernen Sie die zu großen Dateien und versuchen Sie es erneut.
 send-upload-error-file-too-big = Diese Dateigröße wird nicht unterstützt. Bitte versuchen Sie es mit Dateien, die kleiner als { $max } sind.
 send-upload-error-storage-limit = Mit dieser Datei würden Sie Ihr Speicherlimit überschreiten. Bitte löschen Sie einige Dateien und versuchen Sie es erneut.
-send-upload-error-storage-limit-alert = Fehler beim Hochladen von { $fileName }: Mit dieser Datei würden Sie Ihr Speicherlimit überschreiten. Bitte löschen Sie einige Dateien und versuchen Sie es erneut.
+send-upload-error-storage-limit-alert = Fehler beim Hochladen von { $fileName }. Mit dieser Datei würden Sie Ihr Speicherlimit überschreiten. Bitte löschen Sie einige Dateien und versuchen Sie es erneut.
 send-upload-error-generic = Beim Hochladen Ihrer Datei ist ein Fehler aufgetreten. Bitte versuchen Sie es erneut oder melden Sie das Problem.
 send-upload-error-retry = Hochladen fehlgeschlagen. Bitte versuchen Sie es erneut.
 send-upload-error-keychain-locked = Hochladen nicht möglich: Die Verschlüsselungsschlüssel sind gesperrt. Bitte geben Sie Ihre Passphrase erneut ein.
@@ -137,7 +131,7 @@ send-upload-success-heading = Ihre Datei wurde hochgeladen!
 send-upload-success-description = Teilen Sie diesen Link mit Ihrem Empfänger. Für den Zugriff auf die Datei wird das Passwort benötigt.
 send-upload-button-copy = Kopieren
 
-## Dateiliste und Ordner (#1088, Teil 2)
+## Dateiliste und Ordner
 
 send-files-title = Ihre Dateien
 send-files-error-loading = Fehler beim Laden des Ordners: { $message }
@@ -210,7 +204,7 @@ send-download-unknown-file = Unbekannte Datei
 send-download-filesize = Dateigröße
 send-download-not-available = Nicht verfügbar
 send-download-view-checksum = Prüfsumme anzeigen
-send-download-checksum-label = Hash (SHA256)
+send-download-checksum-label = Hash (SHA-256)
 send-download-checksum-copy = In die Zwischenablage kopieren
 send-download-checksum-copied = Kopiert!
 send-download-button = Herunterladen
@@ -219,7 +213,7 @@ send-download-confirm-intro = Sie laden gleich eine Datei über { -send-brand } 
 send-download-confirm-not-scanned = Mit { -send-brand-short } versendete Dateien sind Ende-zu-Ende-verschlüsselt und werden nicht auf Viren oder Schadsoftware geprüft.
 send-download-confirm-trust = Laden Sie nur Dateien herunter, denen Sie vertrauen.
 send-download-confirm-security = Schützen Sie Ihr Gerät mit Ihrer eigenen Sicherheitssoftware.
-send-download-confirm-liability = MZLA Technologies ist nicht für Probleme verantwortlich, die sich aus diesem Download ergeben.
+send-download-confirm-liability = { -company-name } ist nicht für Probleme verantwortlich, die sich aus diesem Download ergeben.
 send-download-support = Hilfe
 send-download-privacy-policy = Datenschutzerklärung
 
@@ -240,7 +234,7 @@ send-download-progress-decrypting = Datei wird entschlüsselt
 send-download-error-no-key = Schlüssel zum Entschlüsseln nicht gefunden
 send-download-error-no-pieces = Keine gültigen Dateiteile gefunden
 
-send-login-required = Sie müssen sich mit Ihrem { -mozilla-brand }-Konto anmelden. Stellen Sie sicher, dass Sie auf der Zulassungsliste für den Alpha-Zugang stehen.
+send-login-required = Sie müssen sich mit Ihrem { -mozilla-account-brand } anmelden. Stellen Sie sicher, dass Sie auf der Zulassungsliste für den Alpha-Zugang stehen.
 send-boot-button-retry = Erneut versuchen
 send-boot-cookies-blocked-title = { -thunderbird-brand } blockiert Cookies für { -send-brand-short }
 send-boot-cookies-blocked-body = { -send-brand-short } speichert ein Cookie, damit Sie angemeldet bleiben, und Ihr Browser lehnt es derzeit ab. Öffnen Sie Einstellungen → Datenschutz & Sicherheit → Web-Inhalte und aktivieren Sie „Cookies von Websites akzeptieren“. Falls das bereits aktiviert ist, stellen Sie zusätzlich „Cookies von Drittanbietern akzeptieren“ auf „Von besuchten“. Wählen Sie dann „Erneut versuchen“.
@@ -249,7 +243,7 @@ send-boot-storage-blocked-body = { -send-brand-short } bewahrt Ihren Anmeldestat
 send-boot-app-load-failed-title = { -send-brand-short } konnte nicht gestartet werden
 send-boot-app-load-failed-body = Die Anwendung konnte nicht geladen werden. Wählen Sie „Erneut versuchen“, um die Seite neu zu laden. Wenn das immer wieder passiert, geben Sie uns bitte Bescheid.
 
-## Navigation und App-Rahmen (#1088, Teil 3)
+## Navigation und App-Rahmen
 
 send-nav-dashboard = Übersicht
 send-nav-manage-files = Dateien verwalten
@@ -300,14 +294,16 @@ send-welcome-send-button = Verschlüsselungspasswort festlegen
 
 send-settings-title = Einstellungen
 send-settings-delete-failed = Beim Löschen Ihrer Daten ist ein Fehler aufgetreten. Bitte versuchen Sie es erneut.
-send-dashboard-welcome = Willkommen,
+send-dashboard-greeting =
+    Willkommen,
+    { $name }
 send-storage-title = { -send-brand-short }-Speicher
 send-storage-used = { $used } von { $limit }
 send-support-title = Brauchen Sie Hilfe?
-send-support-account = Hilfe zu Ihrem Konto →
-send-support-desktop = Fehlerbehebung für die Desktop-App →
-send-support-encryption = Mehr über Verschlüsselung erfahren →
-send-support-export = Ihre Daten exportieren →
+send-support-account = Hilfe zu Ihrem Konto
+send-support-desktop = Fehlerbehebung für die Desktop-App
+send-support-encryption = Mehr über Verschlüsselung erfahren
+send-support-export = Ihre Daten exportieren
 send-security-title = Sicherheit & Datenschutz
 send-security-description = Laden Sie eine Sicherung Ihres aktiven Verschlüsselungsschlüssels herunter oder setzen Sie Ihr Konto zurück, wenn Ihr Schlüssel gesperrt oder nicht mehr zugänglich ist.
 send-security-key-button = Verschlüsselungsschlüssel
@@ -412,7 +408,7 @@ send-report-question = Sind diese Inhalte schädlich?
 send-report-link = Melden
 send-report-confirm = Bitte bestätigen Sie Ihre Meldung <a data-l10n-name="report">hier</a>
 
-## Anmeldeformulare und Anmeldeseiten (#1088, Teil 4)
+## Anmeldeformulare und Anmeldeseiten
 
 send-login-email-label = E-Mail
 send-login-password-label = Passwort

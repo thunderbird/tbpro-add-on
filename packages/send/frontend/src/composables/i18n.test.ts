@@ -12,14 +12,8 @@ describe('i18n', () => {
   });
 
   it('translates interpolated footer messages', () => {
-    expect(
-      i18n.global.t('footer.copywrite', {
-        mzlaLink: 'MZLA',
-        currentYear: 2026,
-        creativeCommonsLink: 'Creative Commons',
-      })
-    ).toBe(
-      'Thunderbird is part of MZLA, a wholly owned subsidiary of the not-for-profit Mozilla.org. Portions of this content are \u00a91998\u20132026 by individual contributors. Content available under a Creative Commons.'
+    expect(i18n.global.t('footer.copywrite', { currentYear: 2026 })).toBe(
+      'Thunderbird Technologies Corporation. Proudly part of the Mozilla family. Portions of this content are \u00a91998\u20132026 by individual contributors.'
     );
   });
 });

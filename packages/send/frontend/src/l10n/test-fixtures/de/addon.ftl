@@ -10,7 +10,7 @@ addon-menu-sign-out = Abmelden
 addon-menu-signed-in-tooltip = Bei { -thundermail-brand } angemeldet
 addon-menu-manage-dashboard = Konto-Dashboard
 addon-menu-manage-send = Dateien in { -send-brand } verwalten
-addon-menu-open-appointment = Appointment öffnen
+addon-menu-open-appointment = { -appointment-brand } öffnen
 addon-menu-back = Zurück
 
 addon-popup-title = Mit { -send-brand } hochladen

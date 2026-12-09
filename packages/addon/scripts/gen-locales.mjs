@@ -102,6 +102,14 @@ function readSources(locale) {
     .map((f) => fs.readFileSync(path.join(dir, f), 'utf8'));
 }
 
+/** A locale's .ftl files, plus the English brand terms for any it leaves out. */
+export function sourcesFor(locale) {
+  const sources = readSources(locale);
+  if (locale === DEFAULT_LOCALE) return sources;
+  const brands = path.join(LOCALES_DIR, DEFAULT_LOCALE, 'brands.ftl');
+  return [...sources, fs.readFileSync(brands, 'utf8')];
+}
+
 export function main() {
   const locales = [DEFAULT_LOCALE, ...translatedLocales()].sort((a, b) =>
     a.localeCompare(b)
@@ -109,7 +117,7 @@ export function main() {
 
   fs.rmSync(OUT_DIR, { recursive: true, force: true });
   for (const locale of locales) {
-    const messages = buildMessages(locale, readSources(locale));
+    const messages = buildMessages(locale, sourcesFor(locale));
     if (!Object.keys(messages).length) continue;
     const dir = path.join(OUT_DIR, folderFor(locale));
     fs.mkdirSync(dir, { recursive: true });

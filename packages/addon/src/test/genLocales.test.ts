@@ -8,6 +8,7 @@ import {
   keyFor,
   LOCALES_DIR,
   manifestKeys,
+  sourcesFor,
   translatedLocales,
 } from '../../scripts/gen-locales.mjs';
 
@@ -55,6 +56,23 @@ describe('gen-locales', () => {
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
+  });
+
+  it('gives other locales the English brand terms for any they leave out', () => {
+    const brands = fs.readFileSync(
+      path.join(LOCALES_DIR, 'en-US', 'brands.ftl'),
+      'utf8'
+    );
+    const de = sourcesFor('de');
+    expect(de[de.length - 1]).toBe(brands);
+    expect(sourcesFor('en-US').filter((s) => s === brands)).toHaveLength(1);
+    // The locale's own term wins over the appended English one.
+    expect(
+      buildMessages('xx', [
+        '-appointment-brand = Termin\naddon-open = { -appointment-brand } öffnen',
+        brands,
+      ])
+    ).toEqual({ open: { message: 'Termin öffnen' } });
   });
 
   it('gives en-US every key the manifest references', () => {
