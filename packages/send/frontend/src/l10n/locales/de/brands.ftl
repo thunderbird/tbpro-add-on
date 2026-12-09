@@ -6,4 +6,3 @@
 -thunderbird-brand = Thunderbird
 -mozilla-account-brand = Mozilla-Konto
 -appointment-brand = Appointment
--company-name = Thunderbird Technologies Corporation

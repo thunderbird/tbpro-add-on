@@ -10,5 +10,3 @@
 # “account” can be localized; “Mozilla” is a brand and stays in English.
 -mozilla-account-brand = Mozilla account
 -appointment-brand = Appointment
-# The company's legal name; keep it in English.
--company-name = Thunderbird Technologies Corporation
