@@ -175,6 +175,12 @@ jobs:
       FRONTEND_IMAGE: ghcr.io/${{ github.repository }}/e2e-frontend:${{ github.sha }}-minio
       PROXY_IMAGE: ghcr.io/${{ github.repository }}/e2e-reverse-proxy:${{ github.sha }}-minio
       PLAYWRIGHT_BROWSERS_PATH: /github/home/.cache/ms-playwright
+      # A Dependabot-triggered run (re-runs included) gets Dependabot secrets, not
+      # Actions secrets, so the OIDC credentials are empty. The OIDC spec skips
+      # itself on this flag; every other spec still runs. To run it on a Dependabot
+      # PR, review the update first, then dispatch this workflow on the PR's
+      # branch: a dispatched run hands the new dependencies the Actions secrets.
+      E2E_SKIP_OIDC: ${{ github.actor == 'dependabot[bot]' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 

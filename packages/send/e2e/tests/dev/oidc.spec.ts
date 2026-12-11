@@ -22,6 +22,13 @@ test.describe(
       () => !process.env.IS_CI_AUTOMATION,
       "OIDC login needs the credentials CI injects"
     );
+    // Set by e2e-test.yml for Dependabot runs, which get no Actions secrets. An
+    // explicit flag rather than "credentials are empty", so a missing secret on
+    // any other run still fails.
+    test.skip(
+      () => process.env.E2E_SKIP_OIDC === "true",
+      "E2E_SKIP_OIDC: Dependabot runs get no Actions secrets"
+    );
 
     // `oidc_login` signs in from its own incognito context, so it needs a browser
     // rather than the signed-in tab `sendHome` would set up.
