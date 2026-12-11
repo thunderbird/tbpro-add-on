@@ -60,6 +60,30 @@ fi
 ### THUNDERMAIL_HOST, and why an unset value is left to .env outside CI).
 . "$(dirname "$0")/../../send/frontend/scripts/derive-app-env.sh"
 
+### Production endpoints for the built-in (system) add-on. Taskcluster builds
+### the copy Thunderbird ships (xpi-manifest's manifests/thundermail.yml) from a
+### fresh clone: no .env, and only ADDON_VARIANT, BASE_URL and XPI_OUTPUT_NAME
+### in the environment. Without these the XPI bakes no server URL and its
+### background page throws "No Server URL provided." at startup. They are the
+### values merge.yml's prod build writes to .env, and all of them are visible in
+### the shipped bundle. Exported, so they win over a .env; := still lets the
+### caller override any of them.
+if [ "$NODE_ENV" = "production" ] && [ "$ADDON_VARIANT" = "system" ] &&
+    [ "${VITE_APP_ENV:-}" = "production" ]; then
+    : "${VITE_SEND_SERVER_URL:=https://send-backend.tb.pro}"
+    : "${VITE_SEND_CLIENT_URL:=https://send.tb.pro}"
+    : "${VITE_OIDC_ROOT_URL:=https://auth.tb.pro/realms/tbpro/}"
+    : "${VITE_OIDC_CLIENT_ID:=desktop}"
+    export VITE_SEND_SERVER_URL VITE_SEND_CLIENT_URL \
+        VITE_OIDC_ROOT_URL VITE_OIDC_CLIENT_ID
+fi
+
+### A production XPI's only configuration is what it bakes in, so refuse to
+### build one that is missing any of it.
+if [ "$NODE_ENV" = "production" ]; then
+    node scripts/check-release-env.mjs || exit 1
+fi
+
 # Get version from package.json and replace dots with hyphens
 VERSION=$(jq -r .version < package.json | sed 's/\./-/g')
 XPI_OUTPUT_NAME="${XPI_OUTPUT_NAME:-tbpro-addon-${VERSION}.xpi}"
