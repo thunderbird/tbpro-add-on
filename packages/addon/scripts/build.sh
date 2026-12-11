@@ -60,6 +60,16 @@ fi
 ### THUNDERMAIL_HOST, and why an unset value is left to .env outside CI).
 . "$(dirname "$0")/../../send/frontend/scripts/derive-app-env.sh"
 
+### Production endpoints for the Taskcluster-built system add-on, which has no
+### .env. See system-release-env.sh.
+. "$(dirname "$0")/system-release-env.sh"
+
+### A production XPI's only configuration is what it bakes in, so refuse to
+### build one that is missing any of it.
+if [ "$NODE_ENV" = "production" ]; then
+    node scripts/check-release-env.mjs || exit 1
+fi
+
 # Get version from package.json and replace dots with hyphens
 VERSION=$(jq -r .version < package.json | sed 's/\./-/g')
 XPI_OUTPUT_NAME="${XPI_OUTPUT_NAME:-tbpro-addon-${VERSION}.xpi}"
