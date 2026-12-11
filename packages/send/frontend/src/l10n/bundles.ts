@@ -3,25 +3,7 @@ import enUSAddon from './locales/en-US/addon.ftl?raw';
 import enUSBrands from './locales/en-US/brands.ftl?raw';
 import enUSSend from './locales/en-US/send.ftl?raw';
 import { DEFAULT_LOCALE } from './negotiate';
-
-// Every locale except the default is loaded on demand; the default is part of
-// the main bundle so the fallback can never be missing.
-// send.ftl holds the shared Send UI, addon.ftl the add-on shell (menu,
-// manifest), brands.ftl the brand terms both use; all go into one bundle per
-// locale. The generated en-XA
-// pseudo-locale is globbed separately so production bundles never carry it.
-const lazySources: Record<string, () => Promise<string>> = {
-  ...import.meta.glob<string>(['./locales/*/*.ftl', '!./locales/en-XA/*'], {
-    query: '?raw',
-    import: 'default',
-  }),
-  ...(import.meta.env.DEV || import.meta.env.VITE_TESTING
-    ? import.meta.glob<string>('./locales/en-XA/*.ftl', {
-        query: '?raw',
-        import: 'default',
-      })
-    : {}),
-};
+import { LAZY_LOADERS } from './sources';
 
 const cache = new Map<string, Promise<FluentBundle>>();
 
@@ -45,6 +27,9 @@ export function makeBundle(
   return bundle;
 }
 
+// en-US is part of the main bundle so the fallback can never be missing; every
+// other locale loads on demand (sources.ts). brands.ftl holds the terms send.ftl
+// and addon.ftl use.
 export const defaultBundle = makeBundle(DEFAULT_LOCALE, [
   enUSBrands,
   enUSSend,
@@ -55,9 +40,7 @@ export function loadBundle(locale: string): Promise<FluentBundle> {
   if (locale === DEFAULT_LOCALE) return Promise.resolve(defaultBundle);
   let pending = cache.get(locale);
   if (!pending) {
-    const loaders = Object.entries(lazySources)
-      .filter(([path]) => path.startsWith(`./locales/${locale}/`))
-      .map(([, load]) => load());
+    const loaders = (LAZY_LOADERS[locale] ?? []).map((load) => load());
     pending = (
       loaders.length
         ? Promise.all(loaders).then((sources) => makeBundle(locale, sources))

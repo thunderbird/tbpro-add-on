@@ -1,0 +1,4 @@
+[submodule "packages/send/frontend/src/l10n/locales/translations"]
+	path = packages/send/frontend/src/l10n/locales/translations
+	url = https://github.com/thunderbird/thundermail-add-on-l10n.git
+	shallow = true

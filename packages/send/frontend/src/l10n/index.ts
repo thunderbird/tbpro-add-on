@@ -72,8 +72,12 @@ export function t(id: string, args?: L10nArgs): string {
         id
       );
     }
-    // Only a match outside the user's first choice is a fallback.
-    if (i > 0) report(`fell back to ${from} from ${bundles[0].locales[0]}`, id);
+    // Only a match outside the user's first choice is a fallback. Partial
+    // translations fall back per message by design (#1090), so only
+    // development reports it; production reports ids no bundle has.
+    if (i > 0 && import.meta.env.DEV) {
+      report(`fell back to ${from} from ${bundles[0].locales[0]}`, id);
+    }
     return found.text;
   }
   report('missing in every bundle', id);

@@ -10,6 +10,8 @@ import path from 'path';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export default [
+  // The translations submodule (#1090) is owned by the l10n repo.
+  { ignores: ['src/l10n/locales/translations/**'] },
   {
     languageOptions: {
       parserOptions: {

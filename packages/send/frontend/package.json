@@ -13,6 +13,7 @@
     "dev": "node scripts/gen-pseudo-locale.mjs && vite --host",
     "dupes": "jscpd src --fail-on-empty",
     "lint:all": "pnpm exec eslint src/**/*.ts --fix",
+    "lint:ftl": "node scripts/check-ftl.mjs && moz-fluent-lint src/l10n/locales/en-US --config src/l10n/linter_config.yml",
     "prettier:all": "prettier --write .",
     "preview": "vite preview",
     "release": "./scripts/release.sh",
@@ -60,6 +61,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@fluent/syntax": "0.19.0",
     "@tailwindcss/forms": "^0.5.11",
     "@trpc/server": "^11.17.0",
     "@types/eslint-config-prettier": "^6.11.3",

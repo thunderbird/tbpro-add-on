@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
@@ -8,6 +9,7 @@ import {
   LOCALES_DIR,
   manifestKeys,
   sourcesFor,
+  translatedLocales,
 } from '../../scripts/gen-locales.mjs';
 
 const readLocale = (locale: string) =>
@@ -41,13 +43,41 @@ describe('gen-locales', () => {
     expect(messages).toEqual({ a: { message: 'Hallo Thundermail' } });
   });
 
+  it('builds _locales only for shipped locales the submodule holds', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gen-locales-'));
+    try {
+      for (const locale of ['de', 'fr']) {
+        fs.mkdirSync(path.join(dir, locale));
+        fs.writeFileSync(path.join(dir, locale, 'addon.ftl'), 'addon-a = A\n');
+      }
+      fs.mkdirSync(path.join(dir, 'it'));
+      expect(translatedLocales(dir, ['de', 'it'])).toEqual(['de']);
+      expect(translatedLocales(path.join(dir, 'absent'), ['de'])).toEqual([]);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('gives other locales the English brand terms for any they leave out', () => {
     const brands = fs.readFileSync(
       path.join(LOCALES_DIR, 'en-US', 'brands.ftl'),
       'utf8'
     );
-    const de = sourcesFor('de');
-    expect(de[de.length - 1]).toBe(brands);
+    // A stand-in locale folder, so the test needs no submodule checkout.
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gen-locales-'));
+    try {
+      fs.writeFileSync(
+        path.join(dir, 'addon.ftl'),
+        'addon-open = { -appointment-brand } öffnen\n'
+      );
+      const de = sourcesFor('de', dir);
+      expect(de[de.length - 1]).toBe(brands);
+      expect(buildMessages('de', de)).toEqual({
+        open: { message: 'Appointment öffnen' },
+      });
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
     expect(sourcesFor('en-US').filter((s) => s === brands)).toHaveLength(1);
     // The locale's own term wins over the appended English one.
     expect(

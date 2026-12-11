@@ -20,3 +20,8 @@ logs
 
 /.pnpm-store/
 .pnpm-lock.yaml
+
+# Translations submodule, owned by thundermail-add-on-l10n (#1090)
+src/l10n/locales/translations/
+# Vendored from that repo's .github/linter_config.yml; keep its formatting
+src/l10n/linter_config.yml

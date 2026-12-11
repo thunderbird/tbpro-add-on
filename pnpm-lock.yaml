@@ -748,6 +748,9 @@ importers:
       '@eslint/js':
         specifier: ^10.0.1
         version: 10.0.1(eslint@10.2.1(jiti@1.21.7)(supports-color@8.1.1))
+      '@fluent/syntax':
+        specifier: 0.19.0
+        version: 0.19.0
       '@tailwindcss/forms':
         specifier: ^0.5.11
         version: 0.5.11(tailwindcss@3.4.19(tsx@4.23.1)(yaml@2.9.0))
@@ -1370,6 +1373,10 @@ packages:
 
   '@fluent/langneg@0.7.0':
     resolution: {integrity: sha512-StAM0vgsD1QK+nFikaKs9Rxe3JGNipiXrpmemNGwM4gWERBXPe9gjzsBoKjgBgq1Vyiy+xy/C652QIWY+MPyYw==}
+    engines: {node: '>=14.0.0', npm: '>=7.0.0'}
+
+  '@fluent/syntax@0.19.0':
+    resolution: {integrity: sha512-5D2qVpZrgpjtqU4eNOcWGp1gnUCgjfM+vKGE2y03kKN6z5EBhtx0qdRFbg8QuNNj8wXNoX93KJoYb+NqoxswmQ==}
     engines: {node: '>=14.0.0', npm: '>=7.0.0'}
 
   '@gar/promise-retry@1.0.3':
@@ -8388,6 +8395,8 @@ snapshots:
   '@fluent/bundle@0.19.1': {}
 
   '@fluent/langneg@0.7.0': {}
+
+  '@fluent/syntax@0.19.0': {}
 
   '@gar/promise-retry@1.0.3': {}
 

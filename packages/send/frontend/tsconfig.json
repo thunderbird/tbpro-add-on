@@ -18,5 +18,11 @@
     ]
   },
   "include": ["src/**/*", "src/env.d.ts"],
-  "exclude": ["node_modules", "dist", "build", "dist-web"]
+  "exclude": [
+    "node_modules",
+    "dist",
+    "build",
+    "dist-web",
+    "src/l10n/locales/translations"
+  ]
 }

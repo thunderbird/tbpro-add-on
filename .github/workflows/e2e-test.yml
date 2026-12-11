@@ -102,6 +102,10 @@ jobs:
       PUSH_IMAGES: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          # Translations submodule (#1090): the frontend image runs `vite dev`, which
+          # works without it, but carries the same locales as production this way.
+          submodules: true
 
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
 

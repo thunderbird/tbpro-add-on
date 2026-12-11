@@ -10,18 +10,19 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { SHIPPED_LOCALES } from '../../send/frontend/src/l10n/shipped.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const addonDir = path.resolve(here, '..');
 const frontendDir = path.resolve(addonDir, '../send/frontend');
 export const LOCALES_DIR = path.join(frontendDir, 'src/l10n/locales');
+// The thundermail-add-on-l10n submodule; absent = English-only.
+const TRANSLATIONS_DIR = path.join(LOCALES_DIR, 'translations');
 const OUT_DIR = path.join(addonDir, 'public/_locales');
 const MANIFEST = path.join(addonDir, 'public/manifest.json');
 
 const PREFIX = 'addon-';
 const DEFAULT_LOCALE = 'en-US';
-// Pseudo-locales are dev/e2e-only and never ship in the XPI.
-const SKIPPED_LOCALES = new Set(['en-XA']);
 
 // @fluent/bundle is a send-frontend dependency, not an add-on one.
 const { FluentBundle, FluentResource } = createRequire(
@@ -73,8 +74,26 @@ export function manifestKeys(manifestText) {
   return [...manifestText.matchAll(/__MSG_(\w+?)__/g)].map((m) => m[1]);
 }
 
-function readSources(locale) {
-  const dir = path.join(LOCALES_DIR, locale);
+function localeDir(locale) {
+  return locale === DEFAULT_LOCALE
+    ? path.join(LOCALES_DIR, locale)
+    : path.join(TRANSLATIONS_DIR, locale);
+}
+
+/** Shipped locales the submodule holds .ftl files for. */
+export function translatedLocales(
+  translationsDir = TRANSLATIONS_DIR,
+  shipped = SHIPPED_LOCALES
+) {
+  return shipped.filter((locale) => {
+    const dir = path.join(translationsDir, locale);
+    return (
+      fs.existsSync(dir) && fs.readdirSync(dir).some((f) => f.endsWith('.ftl'))
+    );
+  });
+}
+
+function readSources(dir) {
   return fs
     .readdirSync(dir)
     .filter((f) => f.endsWith('.ftl'))
@@ -83,19 +102,17 @@ function readSources(locale) {
 }
 
 /** A locale's .ftl files, plus the English brand terms for any it leaves out. */
-export function sourcesFor(locale) {
-  const sources = readSources(locale);
+export function sourcesFor(locale, dir = localeDir(locale)) {
+  const sources = readSources(dir);
   if (locale === DEFAULT_LOCALE) return sources;
   const brands = path.join(LOCALES_DIR, DEFAULT_LOCALE, 'brands.ftl');
   return [...sources, fs.readFileSync(brands, 'utf8')];
 }
 
 export function main() {
-  const locales = fs
-    .readdirSync(LOCALES_DIR, { withFileTypes: true })
-    .filter((d) => d.isDirectory() && !SKIPPED_LOCALES.has(d.name))
-    .map((d) => d.name)
-    .sort();
+  const locales = [DEFAULT_LOCALE, ...translatedLocales()].sort((a, b) =>
+    a.localeCompare(b)
+  );
 
   fs.rmSync(OUT_DIR, { recursive: true, force: true });
   for (const locale of locales) {
@@ -111,7 +128,7 @@ export function main() {
 
   // The default locale must cover the manifest, or Thunderbird shows raw
   // __MSG_ keys as the add-on name.
-  const defaults = buildMessages(DEFAULT_LOCALE, readSources(DEFAULT_LOCALE));
+  const defaults = buildMessages(DEFAULT_LOCALE, sourcesFor(DEFAULT_LOCALE));
   const missing = manifestKeys(fs.readFileSync(MANIFEST, 'utf8')).filter(
     (key) => !defaults[key]
   );

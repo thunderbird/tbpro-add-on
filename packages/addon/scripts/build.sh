@@ -1,6 +1,9 @@
 # Check if environment NODE_ENV has been set to production
 if [ "$NODE_ENV" = "production" ]; then
     echo 'Starting production build 🐧'
+    ### Production ships translations; dev builds run English-only without them.
+    ### Before set-id.ts, so a failure leaves public/manifest.json untouched.
+    ../send/frontend/scripts/l10n-build-guard.sh require || exit 1
     # Pre-build makes sure the ID and name are set on the xpi for prod/stage
     bun run scripts/set-id.ts
 else
@@ -214,6 +217,8 @@ if [ "$NODE_ENV" = "production" ]; then
     ' dist/manifest.json > "$tmp_manifest"
     mv "$tmp_manifest" dist/manifest.json
 fi
+
+../send/frontend/scripts/l10n-build-guard.sh dist dist || exit 1
 
 cd dist
 # Create xpi with version number

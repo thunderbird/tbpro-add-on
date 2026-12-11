@@ -1,5 +1,5 @@
-# Thundermail / Send — Deutsch. Handgeschriebener Ausschnitt für den
-# End-to-End-Nachweis (Woche 1); wird später von Pontoon ersetzt.
+# Test fixture: frozen copy of the hand-written German (#1090). Unit tests
+# only; the shipped German comes from the translations submodule.
 
 send-popup-title = Mit { -send-brand } teilen
 send-upload-progress =
