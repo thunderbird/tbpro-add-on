@@ -16,7 +16,7 @@ All user-facing strings move into Fluent (`.ftl`) files. English (`en-US`) lives
 - The l10n team's review of that English, on [thundermail-add-on-l10n#3](https://github.com/thunderbird/thundermail-add-on-l10n/pull/3). It took two rounds of fixes (#1451, #1460) and was approved on 2026-12-09, which clears the way for the Pontoon project.
 
 **Next, in order.**
-1. Review and merge #1436 (closes #1090): translations submodule, ship-list, release guards, en-US sync workflow, Fluent lint and authoring guide. It needs an update from `main` first (`package.json` and lockfile conflicts since #1361). Before the next add-on release after it merges, decide how to handle German: #1436 replaces the in-repo German with the l10n repo's 80-message sample, so German shows mostly English until #1468.
+1. Review and merge #1436 (closes #1090): translations submodule, ship-list, release guards, en-US sync workflow, Fluent lint and authoring guide. Before the next add-on release after it merges, decide how to handle German: #1436 replaces the in-repo German with the l10n repo's 80-message sample, so German shows mostly English until #1468.
 2. Turn on the en-US sync bot (#1466).
 3. Pontoon project: the l10n team sets it up through their Jira ticket, together with the announcement to localizers (#1387). Pontoon's write access to the l10n repo's `main` is #1467. Review [thundermail-add-on-l10n#6](https://github.com/thunderbird/thundermail-add-on-l10n/pull/6), which removes de/fr/it/ja there until the pretranslations arrive.
 4. Machine translations for de, fr, it and ja, produced outside the l10n repo and uploaded by the l10n team as Pontoon pretranslations (#1091).
