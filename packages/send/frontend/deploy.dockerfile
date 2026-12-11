@@ -22,7 +22,7 @@ FROM node:22.23.5 AS build
 WORKDIR /app
 # Exact pnpm version, the same pin as packages/send/backend/Dockerfile; the pnpm
 # package has no install scripts.
-RUN npm install -g --ignore-scripts pnpm@10.34.9
+RUN npm install -g --ignore-scripts pnpm@12.16.1
 
 # Dependency manifests first so a source-only change does not bust the install
 # layer. Every workspace member's package.json is needed: --frozen-lockfile

@@ -20,6 +20,12 @@ permissions:
   packages: read
   contents: read
 
+# The devcontainer image sets PNPM_HOME to a literal "~/...", which pnpm reads as
+# a relative path, so it cannot install the "packageManager" version from
+# package.json. Container jobs run with HOME=/github/home; no host job here runs pnpm.
+env:
+  PNPM_HOME: /github/home/.local/share/pnpm
+
 jobs:
   # This job detects which parts of the repo have been changed, setting future jobs up for conditional behavior.
   detect-changes:
