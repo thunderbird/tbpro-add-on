@@ -1,12 +1,35 @@
 # Thundermail add-on localization — design & decisions
 
-Status: implementation starting. Last updated 2026-11-06.
+Status: string migration done and the English approved by the l10n team; the translation pipeline is in review, then Pontoon, translations and QA. See [Status](#status-2026-12-11). Last updated 2026-12-11.
 Scope: Fluent-based localization for the Thundermail add-on and the send.tb.pro web app, translated via a dedicated Pontoon project, following the Mozilla VPN extension's repo/submodule model.
 Tracking: epic #1086 (sub-issues) + milestone "Thundermail add-on localization".
 
 ## Summary
 
 All user-facing strings move into Fluent (`.ftl`) files. English (`en-US`) lives in this repo and is always bundled as the fallback; a bot syncs it to the translation repo, [`thunderbird/thundermail-add-on-l10n`](https://github.com/thunderbird/thundermail-add-on-l10n), that Pontoon reads and writes. Translations come back into the app through a git submodule pinned per release. The add-on's manifest strings (`_locales/*/messages.json`) are generated from the `.ftl` at build time, so translators only ever see Fluent. Launch locales: de, fr, it, ja, seeded through Pontoon's pretranslation upload; anything missing falls back to English per message.
+
+## Status (2026-12-11)
+
+**Done.**
+- The runtime (#1386: #1394, #1402) and the add-on shell (#1089: #1402, #1403).
+- The whole string migration (#1088: #1404, #1412, #1414, #1432; merged by 2026-12-01). en-US has 406 `send.ftl` + 13 `addon.ftl` messages and 7 brand terms in `brands.ftl`.
+- The l10n team's review of that English, on [thundermail-add-on-l10n#3](https://github.com/thunderbird/thundermail-add-on-l10n/pull/3). It took two rounds of fixes (#1451, #1460) and was approved on 2026-12-09, which clears the way for the Pontoon project.
+
+**Next, in order.**
+1. Review and merge #1436 (closes #1090): translations submodule, ship-list, release guards, en-US sync workflow, Fluent lint and authoring guide. Before the next add-on release after it merges, decide how to handle German: #1436 replaces the in-repo German with the l10n repo's 80-message sample, so German shows mostly English until #1468.
+2. Turn on the en-US sync bot (#1466).
+3. Pontoon project: the l10n team sets it up through their Jira ticket, together with the announcement to localizers (#1387). Pontoon's write access to the l10n repo's `main` is #1467. Review [thundermail-add-on-l10n#6](https://github.com/thunderbird/thundermail-add-on-l10n/pull/6), which removes de/fr/it/ja there until the pretranslations arrive.
+4. Machine translations for de, fr, it and ja, produced outside the l10n repo and uploaded by the l10n team as Pontoon pretranslations (#1091).
+5. Ship the reviewed translations: move the pin and add the locales to `SHIPPED_LOCALES` (#1468).
+6. QA across the four locales (#1092), with localizer testing (#1469). Release builds also need #1388 (Taskcluster checkout and cache digest).
+
+**Can run at any time.** Server error reason codes (#1390). Follow-ups:
+- #1461: the footer's copyright line is still in vue-i18n, not Fluent.
+- #1449: Fluent attributes in `t()`.
+- #1470: a download progress branch matches English text.
+- Lint: #1448 (vendored config parity), #1450 (attribute references) and #1452 (moz-fluent-linter 0.5, not before 2026-12-14, together with [thundermail-add-on-l10n#5](https://github.com/thunderbird/thundermail-add-on-l10n/pull/5)).
+
+**Not yet done for #1386:** the add-on running in German inside a Thunderbird build. That check can be folded into #1092.
 
 ## Goals / non-goals
 
@@ -32,14 +55,16 @@ Non-goals / out of scope:
 | Missing translations | **Fall back to English per message.** Ship every locale regardless of completion. Empty strings must never render. |
 | Machine translation | First pass for de, fr, ja, it via **Claude**, prompted on the existing Thunderbird translations and each locale's style guide (validated: placeholders, brand terms, native-speaker spot check). **Uploaded through Pontoon's [pretranslation API](https://pontoon.mozilla.org/docs/dev/api/#post-apiv2uploadpretranslations), never committed to the l10n repo** (l10n team, 2026-11-16): strings arrive marked as machine-translated, localizers review them, and they still reach the repo and the product. The locales are told before the upload. |
 | Server-originated strings | **The server sends reason codes, never user-facing prose.** tRPC errors carry a stable `reason` (e.g. `auth.invalid-credentials`, `user.exists`, `keys.reset-failed`); the client maps it to a Fluent message through one helper, with a generic fallback. The client update gate (PR #1346) ships as designed, with its copy from server config; moving it to a reason enum plus `.ftl` copy is part of the server-strings work later, with a compatibility shim for clients that still expect text. `message` stays English for logs and Sentry and is never rendered. Reason codes live with the shared tRPC types so both sides compile against one list. Rationale: the backend has no locale machinery and cannot see Thunderbird's UI language; copy in two places breaks the single source of truth; the add-on must be able to re-render after a locale change. |
-| Tracking | Epic **#1086** (revamped 2026-11-06) with sub-issues #1386–#1388 and #1088–#1092, grouped in the "Thundermail add-on localization" milestone; #302 closed as duplicate. #1087/PR #1093 (vue-i18n foundation) is superseded; the host's `vue-i18n` dependency is removed once Fluent is in (services-ui 2.0.1 no longer needs it, see Runtime design). |
+| Tracking | Epic **#1086** (revamped 2026-11-06) with sub-issues #1386–#1388, #1088–#1092, #1390 and the follow-ups listed under Status, grouped in the "Thundermail add-on localization" milestone; #302 closed as duplicate. #1087/PR #1093 (vue-i18n foundation) is superseded; the host's `vue-i18n` dependency is removed once Fluent is in (services-ui 2.0.1 no longer needs it, see Runtime design). |
 | Staffing & start | **2 engineers, staggered support rotation; work starts immediately** (phases 1–2 have no external dependency). Constraints: 2-week end-of-year shutdown + 2 PTO-limited weeks, placed on wait/tail phases. |
 | Delivery | **Desktop uplifts the translation-only add-on update within a week of landing (incl. ESR)**; users get it at the next point/monthly release after the uplift. Condition: the uplifted payload stays translation-only. |
 | services-ui strings | Out of scope; known gap (#1389). |
 | Locale coverage | **Launch scope is de, fr, it, ja + `en-US`.** The project is open to any locale Pontoon's community picks up; per-message English fallback makes partial locales safe to ship. Parity with Thunderbird's ~60 locales is future work, not a launch requirement. |
 | Why not comm-central's own l10n | A component vendored into comm-central could use `mail/locales` Fluent and inherit all ~60 Thunderbird locales for free. Rejected because the same UI ships at send.tb.pro, which comm-central cannot serve; the dedicated Pontoon project keeps one corpus for both. If parity is ever required, the design extends to a hybrid — `.ftl` source stays here, the add-on build also emits into comm-central's l10n tree, Pontoon serves the web — without changing the runtime or the string migration. Future work under #1086. |
 
-## Open items
+## Open items (snapshot, 2026-11-24)
+
+Kept as the record of what was open then; [Status](#status-2026-12-11) is current. Since then, #1402 settled the `_locales` folder names (hyphens become underscores and `en-US` becomes `en` at build time), the English sync model was agreed on 2026-11-16 (the bot opens PRs touching only `en-US/`; #1090), and the English review passed on 2026-12-09.
 
 | Item | Status |
 |---|---|
@@ -77,13 +102,13 @@ this repo ◀──(git submodule, manually pinned per release)── l10n repo
 
 ### Runtime design
 
-Library: `@fluent/bundle` + `@fluent/langneg` (Mozilla-maintained) behind a small composable, or `fluent-vue` — final pick during phase 1; the design below is library-agnostic.
+Library: `@fluent/bundle` + `@fluent/langneg` (Mozilla-maintained) behind a small composable in `packages/send/frontend/src/l10n/`, chosen over `fluent-vue` on 2026-11-09 (reasons in #1386).
 
 - **Locale detection:** add-on surfaces use `browser.i18n.getUILanguage()` (Thunderbird's UI language, including quirks like `ja-JP-mac`); web uses `navigator.languages`. Both run through `negotiateLanguages(requested, available, { defaultLocale: 'en-US' })`, producing a fallback chain like `['de', 'en-US']`.
 - **Loading:** `en-US` is statically imported (always in the bundle — the fallback can never be absent). Other locales load lazily via Vite dynamic import (`?raw`), keeping the web bundle small; in the add-on these resolve from the packaged extension files.
 - **Resolution:** try bundles in chain order; a missing message, empty pattern, or format error falls through to the next bundle, ending at `en-US`. If even `en-US` lacks the ID: return the ID and report (console in dev, Sentry in prod). An empty string is treated as missing — it can never render.
 - **Outside components:** the l10n module exports a plain `t(id, args)` not bound to Vue, used by `lib/messages.ts`, `lib/errorMessages.ts`, Pinia stores, and `packages/addon/src/background.ts`/`menu.ts` (which drops `browser.i18n.getMessage` in favor of the same module, so shell and UI share one system).
-- **services-ui:** since services-ui 2.0.1 (#351) `StandardFooter` carries its own i18n instance and no longer needs vue-i18n in the host. No shim is required; the host's `vue-i18n` dependency leaves this repo in phase 1. services-ui itself still depends on `vue-i18n@11.4.9` exactly, so the scoped `services-ui>vue-i18n` / `>@intlify/core-base` overrides in `pnpm-workspace.yaml` **stay** until services-ui releases with a range (they are what lifts its copy to the patched version — see the override's own removal note). services-ui's own locale choice (`localStorage` / `navigator.language`) may still disagree with Thunderbird's UI language — tracked in #1389.
+- **services-ui:** since services-ui 2.0.1 (#351) `StandardFooter` carries its own i18n instance and no longer needs vue-i18n in the host. No shim is required. The host still sets up `vue-i18n` (`src/composables/i18n.ts`) for one string, the footer's copyright line (`footer.copywrite` in `src/locales/en.json`), so that line isn't in Fluent yet (#1461). services-ui itself still depends on `vue-i18n@11.4.9` exactly, so the scoped `services-ui>vue-i18n` / `>@intlify/core-base` overrides in `pnpm-workspace.yaml` **stay** until services-ui releases with a range (they are what lifts its copy to the patched version — see the override's own removal note). services-ui's own locale choice (`localStorage` / `navigator.language`) may still disagree with Thunderbird's UI language — tracked in #1389.
 - **Server-originated text:** every error the client can show carries a `reason` — a flat, dotted, kebab-case string, *domain.event*: `auth.invalid-credentials`, `auth.session-expired`, `user.exists`, `user.not-found`, `keys.reset-failed`, `storage.quota-exceeded`, `storage.default-folder-unavailable`, `share.recipient-create-failed`, `client.update-required`. The list is a `const` object in a new workspace package `packages/shared` (`src/errorReasons.ts`) — the package does not exist yet; creating it and registering it in `pnpm-workspace.yaml` plus both tsconfigs is part of step 4b — imported by both sides. The backend attaches it through a tRPC `errorFormatter` on `data.reason` (none exists yet), so every procedure gets it for free; the two REST error bodies return `{ reason }` the same way. tRPC's own `code` (`UNAUTHORIZED`, `NOT_FOUND`, …) is unchanged and keeps driving redirects and retries; `reason` only drives copy. `message` stays English for logs and Sentry and is never rendered.
   The Fluent ID is derived mechanically — `send-error-` + reason with `.` → `-` (`send-error-auth-invalid-credentials`); `errorToFluentId(error)` returns it or `send-error-unknown`. The render sites that print `error.message` today (`LoginForm`, `RegisterForm`, `ErrorBoundary`, `FolderView`, `PostLoginPage`, `AddonAuthPage`, `CreateAccessLink`, `DragAndDropUpload`) call it instead. A unit test asserts every entry in `errorReasons.ts` has an `en-US` message, so a reason without copy fails CI.
   Rejected: reusing tRPC `code` plus a `detail` enum (two fields to agree on; codes like `FORBIDDEN` cover unrelated situations); free-text server messages selected by `Accept-Language` (no locale machinery server-side, cannot see Thunderbird's UI language, copy in two places).
@@ -93,12 +118,12 @@ Library: `@fluent/bundle` + `@fluent/langneg` (Mozilla-maintained) behind a smal
 
 ### Build & release changes
 
-- `packages/addon/scripts/build.sh`: new step generates `dist/_locales/<locale>/messages.json` (manifest keys only) from each locale's `addon.ftl`; excludes `.github/`. comm-central needs no change — `jar.mn` already globs `extension/**`.
-- The same script generates the `en-XA` pseudo-locale; it is excluded from production builds and never enters the l10n repo.
+- `packages/addon/scripts/build.sh` runs `scripts/gen-locales.mjs` (#1402), which writes `public/_locales/<folder>/messages.json` (gitignored) from each locale's `addon-*` messages and fails if `en-US` lacks a key the manifest uses; the build then copies it into `dist/`. comm-central needs no change — `jar.mn` already globs `extension/**`.
+- The `en-XA` pseudo-locale is generated by `packages/send/frontend/scripts/gen-pseudo-locale.mjs` in `pnpm dev` (frontend and add-on) and before unit tests; it is gitignored, excluded from production builds and never enters the l10n repo.
 - **Release guard:** production/system builds fail hard if the submodule is missing or empty ("silently English-only" becomes "loudly broken"). Dev builds run English-only without the submodule — local dev, unit tests, and e2e don't need it.
 - **Checkouts that produce artifacts must init the submodule.** No workflow in `.github/workflows` passes `submodules: true` today; `publish-images.yml` (prod web image), `merge.yml` and the e2e image builds all need it, as does the Taskcluster checkout (3b). With the guard in place, a forgotten flag fails the build instead of shipping English.
 - **Tooling ignores:** the submodule sits under `packages/send/frontend/src/`, inside the eslint/prettier/vitest/tsc roots; it is excluded explicitly so translators' files are never linted or type-checked here.
-- **Sync bot:** GitHub Action on merges to `main` touching `en-US/*.ftl` opens a PR against the l10n repo. Cross-org write needs a GitHub App or PAT owned by the l10n team — a secrets/ownership item, not just permission.
+- **Sync bot:** GitHub Action on merges to `main` touching `en-US/*.ftl` opens a PR against the l10n repo (#1436). The l10n repo is in our org, so the credential is ours: `L10N_SYNC_TOKEN`, scoped to that repo and stored in the `l10n-sync` environment limited to `main` (#1466).
 - **Staleness check:** CI warns when the pinned submodule SHA is older than the l10n repo's `main`; pinning is a release-checklist item.
 - CI linting (both repos' conventions): Fluent syntax, placeholder/term mismatches vs `en-US`, missing/unused/empty messages, typography rules the l10n team enforces (so their review doesn't bounce our syncs).
 
@@ -123,7 +148,7 @@ Library: `@fluent/bundle` + `@fluent/langneg` (Mozilla-maintained) behind a smal
 |---|---|
 | Unit | Negotiation (incl. `ja-JP-mac` → `ja`, `es-AR` → `es-ES`/`en-US`), full fallback chain, empty-equals-missing, outside-component `t()`, manifest `messages.json` generation. |
 | CI lint | Syntax, placeholders, missing/unused/empty messages, typography. |
-| Pseudo-locale | `en-XA`, generated at build from `en-US` (accented, ~35 % stretched, bracketed — `[Ƥŕöƒîļé···]`), selectable with `?locale=en-XA` in dev builds and the e2e build. **Phase 1:** one e2e smoke spec runs the main flows in `en-XA` and fails on (a) any literal from a denylist of the ~20 most common hardcoded English words — catches un-migrated strings — and (b) horizontal overflow on the compose popup and management page (`scrollWidth > clientWidth`). No screenshots, no baseline images. **Later, optional:** Playwright `toHaveScreenshot` for 4–6 key screens once the migration settles (none exist in the repo today); not in the estimate. |
+| Pseudo-locale | `en-XA`, generated at build from `en-US` (accented, ~35 % stretched, bracketed — `[Ƥŕöƒîļé···]`), selectable with `?locale=en-XA` in dev builds and the e2e build. **Phase 1 (`packages/send/e2e/tests/dev/l10n-pseudo.spec.ts`):** one e2e smoke spec runs the web app in `en-XA` (login and register forms, 404 page, key backup, files with the user menu open, share panel) and fails on (a) any literal from a denylist of the ~20 most common hardcoded English words, brand terms excepted — catches un-migrated strings — and (b) horizontal overflow (`scrollWidth > clientWidth`). The compose popup and management page are add-on pages and aren't covered. No screenshots, no baseline images. **Later, optional:** Playwright `toHaveScreenshot` for 4–6 key screens once the migration settles (none exist in the repo today); not in the estimate. |
 | e2e | Unchanged — runs in English; selectors are mostly test-ID based (116 vs 49 text selectors), so migration impact is low. 10 of 58 unit test files assert English text and need touch-ups. |
 | Manual, per release | 4 locales × surfaces: app menu, compose popup, options/management page, manifest strings in TB preferences; plus the web app. German for length, Japanese for line-breaking and `ja-JP-mac`. Verified in a comm-central build (`sync-to-builtin.sh` → `mach run`) with language packs. |
 
@@ -131,14 +156,17 @@ A week-1 vertical slice (hand-made German locale through `.ftl` → generated `_
 
 ## Plan
 
-1. #1387 [desktop] Pontoon project + `mozilla-l10n/thundermail-addon-l10n` repo; agree English sync model (needed by ~project midpoint).
-2. #1386 [services] Fluent runtime + in-repo `en-US` fallback + locale detection + manifest generation + **week-1 German proof** (~1 week, M). Starts immediately — engineer 1.
-3. #1090 [services] Submodule wiring, release guards, sync bot, staleness check, pin checklist, CI lint + contributor docs (~1 week, M). Starts immediately — engineer 2.
-   3b. #1388 [desktop] Verify/enable submodule support in the Taskcluster release checkout.
-4. #1088 [services] String migration in 8–10 batches by area, starting with the add-on shell (#1089), then upload flow; dashboard/files; sharing/download; key recovery/backup; settings/deletion; errors/messages (2–3 weeks, L). Starts after #1386; doesn't wait for the l10n repo.
-   4b. [services] Server strings → reason codes: create and wire the `packages/shared` workspace package, shared enum, attach to the 21 `TRPCError`s and 2 REST error bodies, `errorToFluentId`, contract test; the client gate (PR #1346) is migrated afterwards behind a compatibility shim for already-shipped clients (S, 2–3 days, inside contingency).
-5. #1091 [services] Machine-translation pass (Claude) for de/fr/it/ja, uploaded as Pontoon pretranslations (~2 days, S). Needs #1088 + #1387 and the locale announcement.
-6. #1092 [services+desktop] QA: 4-locale matrix in TB Desktop — after comm-central vendoring, language packs, `ja-JP-mac`, and in the official packaged build (`messenger.jar`), not only local `mach run` (owner to be confirmed with desktop) — plus the web app; layout, dates, `<html lang>`, fallback drills (~1 week, M).
+Status as of 2026-12-11 in brackets at the end of each step.
+
+1. #1387 [desktop] Pontoon project + l10n repo (created as `thunderbird/thundermail-add-on-l10n`); agree English sync model (needed by ~project midpoint). [Repo created 2026-11-16; sync model agreed; English approved 2026-12-09. Pontoon project next, through the l10n team's Jira ticket; Pontoon's write access to `main` is #1467.]
+2. #1386 [services] Fluent runtime + in-repo `en-US` fallback + locale detection + manifest generation + **week-1 German proof** (~1 week, M). Starts immediately — engineer 1. [Done in #1394 and #1402, except the in-Thunderbird German run.]
+3. #1090 [services] Submodule wiring, release guards, sync bot, staleness check, pin checklist, CI lint + contributor docs (~1 week, M). Starts immediately — engineer 2. [In review: #1436. Then the sync bot's token, #1466.]
+   3b. #1388 [desktop] Verify/enable submodule support in the Taskcluster release checkout. [Not started.]
+4. #1088 [services] String migration in 8–10 batches by area, starting with the add-on shell (#1089), then upload flow; dashboard/files; sharing/download; key recovery/backup; settings/deletion; errors/messages (2–3 weeks, L). Starts after #1386; doesn't wait for the l10n repo. [Done: #1402–#1404, #1412, #1414, #1432; review fixes #1451, #1460.]
+   4b. #1390 [services] Server strings → reason codes: create and wire the `packages/shared` workspace package, shared enum, attach to the 21 `TRPCError`s and 2 REST error bodies, `errorToFluentId`, contract test; the client gate (PR #1346) is migrated afterwards behind a compatibility shim for already-shipped clients (S, 2–3 days, inside contingency). [Not started.]
+5. #1091 [services] Machine-translation pass (Claude) for de/fr/it/ja, uploaded as Pontoon pretranslations (~2 days, S). Needs #1088 + #1387 and the locale announcement. [Waiting for the Pontoon project.]
+   5b. #1468 [services] Ship the reviewed translations: move the submodule pin and add each locale to `SHIPPED_LOCALES`. [Waiting for #1436 and Pontoon.]
+6. #1092 [services+desktop] QA: 4-locale matrix in TB Desktop — after comm-central vendoring, language packs, `ja-JP-mac`, and in the official packaged build (`messenger.jar`), not only local `mach run` (owner to be confirmed with desktop) — plus the web app; layout, dates, `<html lang>`, fallback drills (~1 week, M). Localizer testing is #1469. [Not started.]
 7. (Follow-up, out of scope) #1389 services-ui locales and locale-source alignment.
 
 ## Estimates
