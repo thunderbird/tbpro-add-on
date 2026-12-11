@@ -29,6 +29,7 @@ export const IS_ENV_TEST = process.env.NODE_ENV === 'test';
 
 // Time constants
 const ONE_MINUTE = 60 * 1000;
+const ONE_HOUR = ONE_MINUTE * 60;
 const ONE_DAY = 1;
 const ONE_WEEK = ONE_DAY * 7;
 
@@ -40,11 +41,18 @@ const ONE_TB_IN_BYTES = 1 * 1_000 * 1_000 * 1_000 * 1_000; // 1 TB (roughly)
 export const TOTAL_STORAGE_LIMIT = ONE_TB_IN_BYTES;
 
 // JWT expiry
-// The cookie access token is matched to Keycloak's 5-minute access token. It is
-// only renewed by /auth/refresh, which re-checks the Keycloak session and
-// subscription, so a deactivated or unsubscribed user loses the cookie session
-// within this window (thunderbird-accounts#1443).
-export const JWT_EXPIRY_IN_MILLISECONDS = 5 * ONE_MINUTE;
+// The cookie access token is only renewed by /auth/refresh and /auth/oidc/me,
+// which both check the Keycloak session and subscription, so a deactivated or
+// unsubscribed user who replays the cookie without a bearer token loses the
+// session within this window (thunderbird-accounts#1443). Requests that carry
+// a bearer token are checked against Keycloak on every call regardless.
+//
+// TEMPORARY: the target is 5 minutes, matching Keycloak's access token. It
+// stays at one hour because installed add-ons bundle a client that never
+// renews the cookie through /auth/refresh with a bearer token, so a shorter
+// cookie fails their REST calls mid-session. Shorten it once
+// CLIENT_MIN_VERSION_ADDON is past the release that ships the new client.
+export const JWT_EXPIRY_IN_MILLISECONDS = ONE_HOUR;
 export const JWT_REFRESH_TOKEN_EXPIRY_IN_DAYS = ONE_WEEK;
 // jsonwebtoken expresses `exp`/`iat`, `expiresIn` and `maxAge` in seconds.
 export const JWT_EXPIRY_IN_SECONDS = JWT_EXPIRY_IN_MILLISECONDS / 1000;
