@@ -139,6 +139,30 @@ describe('subscription gate and cookie renewal (thunderbird-accounts#1443)', () 
     expect(res).toBe(original);
   });
 
+  it('checks the retry response for x-subscription-required after x-logout recovery', async () => {
+    mockRecover.mockResolvedValue(true);
+    mockGetAccessToken.mockResolvedValue('fresh');
+    const original = {
+      headers: { get: (k: string) => (k === 'x-logout' ? '1' : null) },
+    } as unknown as Response;
+    const retried = {
+      headers: {
+        get: (k: string) => (k === 'x-subscription-required' ? '1' : null),
+      },
+    } as unknown as Response;
+    const fetchFn = vi
+      .fn()
+      .mockResolvedValueOnce(original)
+      .mockResolvedValueOnce(retried);
+    vi.stubGlobal('fetch', fetchFn);
+
+    const res = await fetchWithLogoutCheck('https://x/trpc', {});
+
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+    expect(mockSubscriptionRequired).toHaveBeenCalledTimes(1);
+    expect(res).toBe(retried);
+  });
+
   it('presents the OIDC access token when renewing the session cookie', async () => {
     mockGetAccessToken.mockResolvedValue('tok123');
     let url: unknown;
