@@ -37,9 +37,9 @@ function subscriptionRequired(ctx: Context): TRPCError {
 }
 
 /**
- * `ctx.user` is read from the session cookie, which now lives only five
- * minutes. A request can therefore arrive with a good bearer token and an
- * expired cookie; procedures that read `ctx.user` would then fail on a null
+ * `ctx.user` is read from the session cookie, which expires well before the
+ * Keycloak session does. A request can therefore arrive with a good bearer
+ * token and an expired cookie; procedures that read `ctx.user` would then fail on a null
  * user. Fill it from the account the token names.
  */
 async function populateUserFromOIDC(ctx: Context, sub: string) {
@@ -105,6 +105,11 @@ export async function isOIDCAuthed(opts: { ctx: Context; next: NextFunction }) {
       // Add OIDC user info to context
       ctx.oidcUser = validation.userInfo;
       await populateUserFromOIDC(ctx, validation.userInfo.sub);
+      // Fail closed when the token is valid but no account could be loaded for
+      // it; procedures read `ctx.user` and would otherwise crash on null.
+      if (!ctx.user) {
+        throw new TRPCError({ code: 'FORBIDDEN' });
+      }
       return opts.next();
     }
   }

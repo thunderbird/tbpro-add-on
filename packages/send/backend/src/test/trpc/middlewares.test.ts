@@ -190,6 +190,38 @@ describe('Middleware tests', () => {
       });
     });
 
+    it('throws FORBIDDEN when the cookie has expired and the OIDC user is unregistered', async () => {
+      const ctx = bearerCtx({ user: null });
+      vi.mocked(oidc.validateOIDCToken).mockResolvedValue({
+        isValid: true,
+        isSubscribed: true,
+        userInfo: { sub: 'oidc-sub' },
+      });
+      vi.mocked(getUserByOIDCSubject).mockResolvedValue(null);
+
+      await expect(
+        //@ts-ignore
+        isAuthed({ ctx, next: mockNext })
+      ).rejects.toThrow(new TRPCError({ code: 'FORBIDDEN' }));
+      expect(mockNext).not.toHaveBeenCalled();
+    });
+
+    it('throws FORBIDDEN when the cookie has expired and the OIDC user lookup fails', async () => {
+      const ctx = bearerCtx({ user: null });
+      vi.mocked(oidc.validateOIDCToken).mockResolvedValue({
+        isValid: true,
+        isSubscribed: true,
+        userInfo: { sub: 'oidc-sub' },
+      });
+      vi.mocked(getUserByOIDCSubject).mockRejectedValue(new Error('db down'));
+
+      await expect(
+        //@ts-ignore
+        isAuthed({ ctx, next: mockNext })
+      ).rejects.toThrow(new TRPCError({ code: 'FORBIDDEN' }));
+      expect(mockNext).not.toHaveBeenCalled();
+    });
+
     it('leaves a cookie-derived ctx.user untouched', async () => {
       const user = { id: 'cookie-user', email: 'c@test.com', uniqueHash: 'h' };
       const ctx = bearerCtx({ user });
