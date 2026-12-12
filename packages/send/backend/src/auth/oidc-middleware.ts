@@ -1,4 +1,8 @@
 import type { NextFunction, Request, Response } from 'express';
+import {
+  SUBSCRIPTION_REQUIRED_ERROR,
+  X_SUBSCRIPTION_REQUIRED_HEADER,
+} from '../config';
 import { extractBearerToken, validateOIDCToken } from './oidc';
 
 export interface OIDCUserInfo {
@@ -39,6 +43,18 @@ export async function requireOIDCAuth(
       res.status(401).json({
         message: 'Invalid or expired token',
         error: 'invalid_token',
+      });
+      return;
+    }
+
+    // A live Keycloak session is not enough: the account must also hold an
+    // active subscription (thunderbird-accounts#1443). This guards the login
+    // endpoints, so an unsubscribed user never receives session cookies.
+    if (!validation.isSubscribed) {
+      res.setHeader(X_SUBSCRIPTION_REQUIRED_HEADER, '1');
+      res.status(403).json({
+        message: 'An active subscription is required',
+        error: SUBSCRIPTION_REQUIRED_ERROR,
       });
       return;
     }

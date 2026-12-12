@@ -46,7 +46,7 @@ const { mockValidateJWT } = vi.hoisted(() => ({ mockValidateJWT: vi.fn() }));
 vi.mock('../../auth/jwt', () => ({ validateJWT: mockValidateJWT }));
 vi.mock('../../auth/oidc', () => ({
   extractBearerToken: () => null,
-  isAccessTokenRevoked: vi.fn().mockResolvedValue(false),
+  getAccessTokenDenial: vi.fn().mockResolvedValue(null),
   validateOIDCToken: vi.fn(),
 }));
 

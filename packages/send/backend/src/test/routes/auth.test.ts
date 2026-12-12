@@ -11,7 +11,11 @@ const {
   mockedGetLoginSession,
   mockedGetUserByEmail,
   mockedGetUserById,
+  mockedGetOIDCSubjectByUserId,
+  mockedCheckOIDCAccess,
 } = vi.hoisted(() => ({
+  mockedGetOIDCSubjectByUserId: vi.fn(),
+  mockedCheckOIDCAccess: vi.fn(),
   mockedVerify: vi.fn(),
   mockedGetLoginSession: vi.fn(),
   mockedGetUserByEmail: vi.fn(),
@@ -30,6 +34,18 @@ vi.mock('@send-backend/models', () => ({
 vi.mock('@send-backend/models/users', () => ({
   getUserByEmail: mockedGetUserByEmail,
   getUserById: mockedGetUserById,
+  getOIDCSubjectByUserId: mockedGetOIDCSubjectByUserId,
+}));
+
+// Keycloak is never contacted in these tests. extractBearerToken keeps its
+// real behaviour so the route reads the Authorization header as it does live.
+vi.mock('@send-backend/auth/oidc', async (importOriginal) => ({
+  extractBearerToken: (
+    await importOriginal<typeof import('@send-backend/auth/oidc')>()
+  ).extractBearerToken,
+  checkOIDCAccess: mockedCheckOIDCAccess,
+  getAccessTokenDenial: vi.fn().mockResolvedValue(null),
+  validateOIDCToken: vi.fn(),
 }));
 
 // /auth/refresh is now rate-limited. Report Redis as healthy and give the store
@@ -117,14 +133,16 @@ describe('Auth Routes', () => {
   });
 
   describe('GET /auth/refresh', () => {
-    it('should refresh token successfully', async () => {
-      const mockRefreshToken = 'valid_refresh_token';
-      const mockSignedData = {
-        email: 'my@email.com',
-        id: 22,
-        uniqueHash: '20ejf02ief',
-      };
+    const mockRefreshToken = 'valid_refresh_token';
+    const mockSignedData = {
+      email: 'my@email.com',
+      id: 22,
+      uniqueHash: '20ejf02ief',
+    };
+    let registerAuthToken: ReturnType<typeof vi.spyOn>;
 
+    // A verified refresh cookie for user 22, as every case below starts with.
+    beforeEach(() => {
       vi.spyOn(utils, 'getCookie').mockReturnValue(mockRefreshToken);
       vi.spyOn(authClient, 'getJWTfromToken').mockReturnValue(mockRefreshToken);
       vi.spyOn(jwt, 'verify').mockImplementation(() => true);
@@ -132,14 +150,96 @@ describe('Auth Routes', () => {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         mockSignedData as any
       );
-      vi.spyOn(authClient, 'registerAuthToken').mockResolvedValue({} as never);
+      registerAuthToken = vi
+        .spyOn(authClient, 'registerAuthToken')
+        .mockResolvedValue({} as never);
+      mockedGetOIDCSubjectByUserId.mockResolvedValue({ oidcSubject: 'sub-22' });
+      mockedCheckOIDCAccess.mockResolvedValue({ status: 'ok', sub: 'sub-22' });
+    });
 
-      const response = await request(app)
+    const refresh = (bearer?: string) => {
+      const req = request(app)
         .get('/auth/refresh')
         .set('Cookie', ['refresh_token=valid_refresh_token']);
+      return bearer ? req.set('Authorization', `Bearer ${bearer}`) : req;
+    };
+
+    it('should refresh token successfully', async () => {
+      const response = await refresh('live.token');
 
       expect(response.status).toBe(200);
       expect(response.body.message).toContain('Token refreshed successfully');
+      expect(mockedCheckOIDCAccess).toHaveBeenCalledWith('live.token');
+      expect(registerAuthToken).toHaveBeenCalledTimes(1);
+    });
+
+    it('refuses an OIDC account that presents no access token', async () => {
+      const response = await refresh();
+
+      expect(response.status).toBe(401);
+      expect(response.body.error).toBe('missing_token');
+      expect(registerAuthToken).not.toHaveBeenCalled();
+    });
+
+    it('refuses with 401 + x-logout once Keycloak has revoked the session (deactivated user)', async () => {
+      mockedCheckOIDCAccess.mockResolvedValue({ status: 'inactive' });
+
+      const response = await refresh('revoked.token');
+
+      expect(response.status).toBe(401);
+      expect(response.headers['x-logout']).toBe('1');
+      expect(registerAuthToken).not.toHaveBeenCalled();
+    });
+
+    it('refuses with 403 + x-subscription-required when the user is unsubscribed', async () => {
+      mockedCheckOIDCAccess.mockResolvedValue({ status: 'unsubscribed' });
+
+      const response = await refresh('unsubscribed.token');
+
+      expect(response.status).toBe(403);
+      expect(response.body.error).toBe('subscription_required');
+      expect(response.headers['x-subscription-required']).toBe('1');
+      expect(registerAuthToken).not.toHaveBeenCalled();
+    });
+
+    it("refuses a live token that belongs to a different account than the cookie's", async () => {
+      mockedCheckOIDCAccess.mockResolvedValue({
+        status: 'ok',
+        sub: 'someone-else',
+      });
+
+      const response = await refresh('other.users.token');
+
+      expect(response.status).toBe(401);
+      expect(registerAuthToken).not.toHaveBeenCalled();
+    });
+
+    it('fails closed with 503 when Keycloak cannot be reached', async () => {
+      mockedCheckOIDCAccess.mockResolvedValue({ status: 'unavailable' });
+
+      const response = await refresh('live.token');
+
+      expect(response.status).toBe(503);
+      expect(registerAuthToken).not.toHaveBeenCalled();
+    });
+
+    it('refuses when the user behind the cookie no longer exists', async () => {
+      mockedGetOIDCSubjectByUserId.mockResolvedValue(null);
+
+      const response = await refresh('live.token');
+
+      expect(response.status).toBe(401);
+      expect(registerAuthToken).not.toHaveBeenCalled();
+    });
+
+    it('refreshes a password-login account without consulting Keycloak', async () => {
+      mockedGetOIDCSubjectByUserId.mockResolvedValue({ oidcSubject: null });
+
+      const response = await refresh();
+
+      expect(response.status).toBe(200);
+      expect(mockedCheckOIDCAccess).not.toHaveBeenCalled();
+      expect(registerAuthToken).toHaveBeenCalledTimes(1);
     });
   });
 

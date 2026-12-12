@@ -13,8 +13,18 @@ import {
   registerAuthToken,
   registerTokens,
 } from '@send-backend/auth/client';
+import { checkOIDCAccess, extractBearerToken } from '@send-backend/auth/oidc';
+import {
+  SUBSCRIPTION_REQUIRED_ERROR,
+  X_LOGOUT_HEADER,
+  X_SUBSCRIPTION_REQUIRED_HEADER,
+} from '@send-backend/config';
 import { getLoginSession } from '@send-backend/models';
-import { getUserByEmail, getUserById } from '@send-backend/models/users';
+import {
+  getOIDCSubjectByUserId,
+  getUserByEmail,
+  getUserById,
+} from '@send-backend/models/users';
 import { getCookie } from '@send-backend/utils';
 import { requireJWT, requirePublicLogin } from '../middleware';
 import { createRateLimiter } from '../middleware/rate-limit';
@@ -62,6 +72,56 @@ router.get(
       const refreshToken = getJWTfromToken(jwtRefreshToken);
 
       const signedData = getUserFromJWT(refreshToken, 'refresh');
+
+      // The refresh cookie lives for a week and proves only that the user once
+      // signed in. Before renewing the session, confirm that the Keycloak
+      // account behind it is still allowed in (thunderbird-accounts#1443).
+      const account = await getOIDCSubjectByUserId(signedData.id);
+      if (!account) {
+        return res.status(401).json({
+          message: 'Not authorized: user no longer exists',
+          error: 'user_not_found',
+        });
+      }
+
+      // Password-login accounts (ALLOW_PUBLIC_LOGIN, dev and test only) have no
+      // Keycloak identity to check.
+      if (account.oidcSubject) {
+        const token = extractBearerToken(req.headers?.authorization);
+        if (!token) {
+          return res.status(401).json({
+            message: 'Not authorized: access token required to refresh',
+            error: 'missing_token',
+          });
+        }
+
+        const access = await checkOIDCAccess(token);
+
+        // Fail closed: without a positive answer from Keycloak the session is
+        // not renewed. The current cookie keeps working until it expires.
+        if (access.status === 'unavailable') {
+          return res.status(503).json({
+            message: 'Authentication service unavailable',
+            error: 'auth_service_error',
+          });
+        }
+        if (access.status === 'unsubscribed') {
+          res.setHeader(X_SUBSCRIPTION_REQUIRED_HEADER, '1');
+          return res.status(403).json({
+            message: 'Not authorized: an active subscription is required',
+            error: SUBSCRIPTION_REQUIRED_ERROR,
+          });
+        }
+        // The token must be live and must belong to the cookie's user, so one
+        // account's token cannot renew another account's session.
+        if (access.status !== 'ok' || access.sub !== account.oidcSubject) {
+          res.setHeader(X_LOGOUT_HEADER, '1');
+          return res.status(401).json({
+            message: 'Not authorized: session is no longer active',
+            error: 'invalid_token',
+          });
+        }
+      }
 
       registerAuthToken(signedData, res);
 

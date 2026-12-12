@@ -109,26 +109,55 @@ export async function introspectToken(
 }
 
 /**
- * Per-request liveness check for an access token (#960).
- * @returns `true` if Keycloak reports the token active, `false` if it reports
- * it inactive (session revoked/expired), and `null` if introspection could not
- * be performed (misconfig or Keycloak unreachable). Callers should treat `null`
- * as inconclusive and fail OPEN — a Keycloak blip must not sign everyone out.
+ * True only when the introspection result carries `is_subscribed: true`.
+ *
+ * Accounts mirrors access into Keycloak as this claim: it is `true` only while
+ * the user is active AND holds a live subscription, and `false` once staff
+ * deactivate the user or the subscription lapses (thunderbird-accounts#1443).
+ * A missing claim counts as `false`. The string form is accepted because a
+ * Keycloak attribute mapper without a JSON type emits strings.
  */
-export async function isTokenActive(token: string): Promise<boolean | null> {
+export function hasActiveSubscription(
+  result: TokenIntrospectionResponse
+): boolean {
+  return result.is_subscribed === true || result.is_subscribed === 'true';
+}
+
+export type OIDCAccess =
+  | { status: 'ok'; sub: string }
+  | { status: 'inactive' | 'unsubscribed' | 'unavailable' };
+
+/**
+ * Ask Keycloak whether the token still grants access to Send.
+ *
+ * - `ok`: the session is live and the user is subscribed.
+ * - `inactive`: Keycloak no longer honours the token (expired, logged out, or
+ *   revoked because the user was deactivated or lost the subscription).
+ * - `unsubscribed`: the session is live but `is_subscribed` is not true.
+ * - `unavailable`: introspection could not be performed (misconfig or Keycloak
+ *   unreachable). Callers decide whether that fails open or closed.
+ */
+export async function checkOIDCAccess(token: string): Promise<OIDCAccess> {
+  let result: TokenIntrospectionResponse;
   try {
-    const result = await introspectToken(token);
-    return result.active === true;
+    result = await introspectToken(token);
   } catch (error) {
-    console.error('Token introspection unavailable (failing open):', error);
-    return null;
+    console.error('Token introspection unavailable:', error);
+    return { status: 'unavailable' };
   }
+  if (result.active !== true) {
+    return { status: 'inactive' };
+  }
+  if (!hasActiveSubscription(result)) {
+    return { status: 'unsubscribed' };
+  }
+  return { status: 'ok', sub: result.sub || result.username || '' };
 }
 
 /**
  * Read a JWT's `exp` (seconds since epoch) without verifying the signature.
  * Returns `null` for a non-JWT/opaque token. NOTE: the refresh-vs-revoke
- * distinction in isAccessTokenRevoked depends on this being readable — Keycloak
+ * distinction in getAccessTokenDenial depends on this being readable — Keycloak
  * issues JWT access tokens, so it is today. If access tokens ever become opaque,
  * decodeTokenExp returns null, the expiry gate is skipped, and a routinely
  * expired token would be treated as revoked (forced logout on expiry). Revisit
@@ -149,34 +178,52 @@ function decodeTokenExp(token: string): number | null {
   }
 }
 
+export type AccessTokenDenial = 'revoked' | 'unsubscribed';
+
 /**
- * True only when the access token is still within its lifetime but Keycloak
- * reports it inactive — i.e. the session was revoked (logout elsewhere,
- * password change, admin force-logout), NOT merely expired (#960).
+ * Per-request gate for a bearer access token. Returns why the token must be
+ * refused, or `null` when it gives no reason to refuse.
  *
- * An expired token returns `false` on purpose: routine expiry must go through
+ * - `revoked`: the token is still within its lifetime but Keycloak reports it
+ *   inactive, i.e. the session was revoked (logout elsewhere, password change,
+ *   admin force-logout, deactivation), NOT merely expired (#960).
+ * - `unsubscribed`: the session is live but the user has no active
+ *   subscription (thunderbird-accounts#1443).
+ *
+ * An expired token returns `null` on purpose: routine expiry must go through
  * the normal refresh flow (a refresh succeeds if the session is still alive and
- * fails — logging the user out — if it isn't). Introspection errors also return
- * `false` (fail open) so a Keycloak outage can't sign everyone out. This keeps
- * forced logout limited to genuine revocations, per the refresh requirement in
- * the issue discussion.
+ * fails, logging the user out, if it isn't). Introspection errors also return
+ * `null` (fail open) so a Keycloak outage can't sign everyone out. The cookie
+ * session behind such a request lasts at most JWT_EXPIRY_IN_MILLISECONDS and
+ * is only renewed by /auth/refresh, which fails closed.
  */
-export async function isAccessTokenRevoked(token: string): Promise<boolean> {
+export async function getAccessTokenDenial(
+  token: string
+): Promise<AccessTokenDenial | null> {
   const exp = decodeTokenExp(token);
   if (exp !== null && exp * 1000 <= Date.now()) {
-    return false; // expired — let the refresh flow decide, don't force logout
+    return null; // expired: let the refresh flow decide, don't force logout
   }
-  const active = await isTokenActive(token);
-  return active === false;
+  const access = await checkOIDCAccess(token);
+  if (access.status === 'inactive') {
+    return 'revoked';
+  }
+  if (access.status === 'unsubscribed') {
+    return 'unsubscribed';
+  }
+  return null;
 }
 
 /**
  * Validates an OIDC token and returns user information if valid
  * @param token The access token to validate
- * @returns Promise<{isValid: boolean, userInfo?: any}>
+ * @returns Promise<{isValid: boolean, isSubscribed?: boolean, userInfo?: any}>
  */
 export async function validateOIDCToken(token: string): Promise<{
   isValid: boolean;
+  // Meaningful only when `isValid` is true. Callers must refuse a valid token
+  // that is not subscribed (thunderbird-accounts#1443).
+  isSubscribed?: boolean;
   userInfo?: {
     sub: string;
     email?: string;
@@ -196,6 +243,7 @@ export async function validateOIDCToken(token: string): Promise<{
 
     return {
       isValid: true,
+      isSubscribed: hasActiveSubscription(introspectionResult),
       userInfo: {
         sub: introspectionResult.sub || introspectionResult.username || '',
         email: introspectionResult.email,
