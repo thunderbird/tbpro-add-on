@@ -1,5 +1,5 @@
 # Pinned to the same nginx as packages/send/frontend/deploy.dockerfile.
-FROM nginx:1.30.8
+FROM nginx:1.30.9
 
 COPY nginx.conf /etc/nginx/nginx.conf
 # The TLS cert and key are generated at container start (see the script), not
