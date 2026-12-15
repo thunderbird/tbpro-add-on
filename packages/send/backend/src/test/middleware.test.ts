@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getDataFromAuthenticatedRequest } from '../auth/client';
 import {
   extractBearerToken,
-  isAccessTokenRevoked,
+  getAccessTokenDenial,
   validateOIDCToken,
 } from '../auth/oidc';
 import { validateJWT } from '../auth/jwt';
@@ -72,7 +72,7 @@ vi.mock('../types/custom', () => ({
 vi.mock('../auth/oidc', () => ({
   extractBearerToken: vi.fn(),
   validateOIDCToken: vi.fn(),
-  isAccessTokenRevoked: vi.fn(),
+  getAccessTokenDenial: vi.fn(),
 }));
 
 vi.mock('../models/users', () => ({
@@ -104,13 +104,13 @@ describe('requireJWT', () => {
     process.env.ACCESS_TOKEN_SECRET = 'your_secret_key';
     // Default: no bearer / not revoked. Individual tests override.
     vi.mocked(extractBearerToken).mockReturnValue(null);
-    vi.mocked(isAccessTokenRevoked).mockResolvedValue(false);
+    vi.mocked(getAccessTokenDenial).mockResolvedValue(null);
   });
 
   it('should deny with 401 and set x-logout when the OIDC session is revoked (#960)', async () => {
     mockRequest.headers.authorization = 'Bearer revoked.token';
     vi.mocked(extractBearerToken).mockReturnValue('revoked.token');
-    vi.mocked(isAccessTokenRevoked).mockResolvedValue(true);
+    vi.mocked(getAccessTokenDenial).mockResolvedValue('revoked');
 
     await requireJWT(
       mockRequest as Request,
@@ -123,13 +123,38 @@ describe('requireJWT', () => {
     expect(nextFunction).not.toHaveBeenCalled();
   });
 
+  it('should deny with 403 and set x-subscription-required when the user is unsubscribed, despite a valid cookie', async () => {
+    mockRequest.headers.authorization = 'Bearer unsubscribed.token';
+    mockRequest.headers.cookie = `authorization=Bearer%20valid.token`;
+    vi.mocked(extractBearerToken).mockReturnValue('unsubscribed.token');
+    vi.mocked(getAccessTokenDenial).mockResolvedValue('unsubscribed');
+    vi.mocked(validateJWT).mockReturnValue('valid');
+
+    await requireJWT(
+      mockRequest as Request,
+      mockResponse as Response,
+      nextFunction
+    );
+
+    expect(mockResponse.setHeader).toHaveBeenCalledWith(
+      'x-subscription-required',
+      '1'
+    );
+    expect(mockResponse.setHeader).not.toHaveBeenCalledWith('x-logout', '1');
+    expect(mockResponse.status).toHaveBeenCalledWith(403);
+    expect(mockResponse.json).toHaveBeenCalledWith(
+      expect.objectContaining({ error: 'subscription_required' })
+    );
+    expect(nextFunction).not.toHaveBeenCalled();
+  });
+
   it('should NOT force logout for a not-revoked token (expired/active/inconclusive) — refresh flow handles it (#960)', async () => {
     mockRequest.headers.authorization = 'Bearer some.token';
     mockRequest.headers.cookie = `authorization=Bearer%20valid.token`;
     vi.mocked(extractBearerToken).mockReturnValue('some.token');
-    // isAccessTokenRevoked returns false for expired tokens and when
+    // getAccessTokenDenial returns null for expired tokens and when
     // introspection is inconclusive, so we must not log the user out.
-    vi.mocked(isAccessTokenRevoked).mockResolvedValue(false);
+    vi.mocked(getAccessTokenDenial).mockResolvedValue(null);
     vi.mocked(validateJWT).mockReturnValue('valid');
 
     await requireJWT(
@@ -506,13 +531,13 @@ describe('requireAuth', () => {
     };
     // Default: no bearer / not revoked. Individual tests override.
     vi.mocked(extractBearerToken).mockReturnValue(null);
-    vi.mocked(isAccessTokenRevoked).mockResolvedValue(false);
+    vi.mocked(getAccessTokenDenial).mockResolvedValue(null);
   });
 
   it('denies with 401 + x-logout when the OIDC session is revoked (#960)', async () => {
     mockRequest.headers.authorization = 'Bearer revoked.token';
     vi.mocked(extractBearerToken).mockReturnValue('revoked.token');
-    vi.mocked(isAccessTokenRevoked).mockResolvedValue(true);
+    vi.mocked(getAccessTokenDenial).mockResolvedValue('revoked');
 
     await requireAuth(
       mockRequest as Request,
@@ -525,10 +550,56 @@ describe('requireAuth', () => {
     expect(nextFunction).not.toHaveBeenCalled();
   });
 
+  it('denies with 403 + x-subscription-required when the user is unsubscribed', async () => {
+    mockRequest.headers.authorization = 'Bearer unsubscribed.token';
+    vi.mocked(extractBearerToken).mockReturnValue('unsubscribed.token');
+    vi.mocked(getAccessTokenDenial).mockResolvedValue('unsubscribed');
+
+    await requireAuth(
+      mockRequest as Request,
+      mockResponse as Response,
+      nextFunction
+    );
+
+    expect(mockResponse.setHeader).toHaveBeenCalledWith(
+      'x-subscription-required',
+      '1'
+    );
+    expect(mockResponse.status).toHaveBeenCalledWith(403);
+    expect(validateOIDCToken).not.toHaveBeenCalled();
+    expect(nextFunction).not.toHaveBeenCalled();
+  });
+
+  it('denies an unsubscribed token that the per-request gate could not judge', async () => {
+    // The gate fails open when introspection is inconclusive; the validation
+    // that follows must still refuse a token it can see is unsubscribed.
+    vi.mocked(extractBearerToken).mockReturnValue('unsubscribed.token');
+    vi.mocked(getAccessTokenDenial).mockResolvedValue(null);
+    vi.mocked(validateOIDCToken).mockResolvedValue({
+      isValid: true,
+      isSubscribed: false,
+      userInfo: { sub: 'oidc-sub-1' },
+    });
+
+    await requireAuth(
+      mockRequest as Request,
+      mockResponse as Response,
+      nextFunction
+    );
+
+    expect(mockResponse.status).toHaveBeenCalledWith(403);
+    expect(mockResponse.json).toHaveBeenCalledWith(
+      expect.objectContaining({ error: 'subscription_required' })
+    );
+    expect(getUserByOIDCSubject).not.toHaveBeenCalled();
+    expect(nextFunction).not.toHaveBeenCalled();
+  });
+
   it('should call next() and set oidcUser for a valid OIDC token', async () => {
     vi.mocked(extractBearerToken).mockReturnValue('valid.oidc.token');
     vi.mocked(validateOIDCToken).mockResolvedValue({
       isValid: true,
+      isSubscribed: true,
       userInfo: { sub: 'oidc-sub-1', email: 'oidc@test.com' },
     });
     vi.mocked(getUserByOIDCSubject).mockResolvedValue({
@@ -552,6 +623,7 @@ describe('requireAuth', () => {
     vi.mocked(extractBearerToken).mockReturnValue('valid.oidc.token');
     vi.mocked(validateOIDCToken).mockResolvedValue({
       isValid: true,
+      isSubscribed: true,
       userInfo: { sub: 'oidc-sub-2' },
     });
     vi.mocked(getUserByOIDCSubject).mockResolvedValue(null);
@@ -567,6 +639,7 @@ describe('requireAuth', () => {
     vi.mocked(extractBearerToken).mockReturnValue('valid.oidc.token');
     vi.mocked(validateOIDCToken).mockResolvedValue({
       isValid: true,
+      isSubscribed: true,
       userInfo: { sub: 'oidc-sub-2' },
     });
     vi.mocked(getUserByOIDCSubject).mockRejectedValue(new Error('db down'));
@@ -585,6 +658,7 @@ describe('requireAuth', () => {
     vi.mocked(extractBearerToken).mockReturnValue('valid.oidc.token');
     vi.mocked(validateOIDCToken).mockResolvedValue({
       isValid: true,
+      isSubscribed: true,
       userInfo: { sub: 'oidc-sub-attacker' },
     });
     vi.mocked(getUserByOIDCSubject).mockResolvedValue(null);

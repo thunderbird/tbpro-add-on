@@ -41,6 +41,17 @@ const ONE_TB_IN_BYTES = 1 * 1_000 * 1_000 * 1_000 * 1_000; // 1 TB (roughly)
 export const TOTAL_STORAGE_LIMIT = ONE_TB_IN_BYTES;
 
 // JWT expiry
+// The cookie access token is only renewed by /auth/refresh and /auth/oidc/me,
+// which both check the Keycloak session and subscription, so a deactivated or
+// unsubscribed user who replays the cookie without a bearer token loses the
+// session within this window (thunderbird-accounts#1443). Requests that carry
+// a bearer token are checked against Keycloak on every call regardless.
+//
+// TEMPORARY: the target is 5 minutes, matching Keycloak's access token. It
+// stays at one hour because installed add-ons bundle a client that never
+// renews the cookie through /auth/refresh with a bearer token, so a shorter
+// cookie fails their REST calls mid-session. Shorten it once
+// CLIENT_MIN_VERSION_ADDON is past the release that ships the new client.
 export const JWT_EXPIRY_IN_MILLISECONDS = ONE_HOUR;
 export const JWT_REFRESH_TOKEN_EXPIRY_IN_DAYS = ONE_WEEK;
 // jsonwebtoken expresses `exp`/`iat`, `expiresIn` and `maxAge` in seconds.
@@ -56,6 +67,13 @@ export const MAX_ACCESS_LINK_RETRIES = 5;
 // so both the Express middleware and the tRPC middleware can import it without
 // pulling in the heavier models/prisma graph.
 export const X_LOGOUT_HEADER = 'x-logout';
+
+// Sent with a 403 when the caller's Keycloak session is live but the account
+// has no active subscription (thunderbird-accounts#1443). The header lets the
+// client tell this apart from an ordinary 403 and send the user to Accounts;
+// the same value is the `error` field of the JSON body.
+export const X_SUBSCRIPTION_REQUIRED_HEADER = 'x-subscription-required';
+export const SUBSCRIPTION_REQUIRED_ERROR = 'subscription_required';
 
 export function getEnvironmentName(): EnvironmentName {
   if (BASE_URL.includes('send-backend.tb.pro')) {

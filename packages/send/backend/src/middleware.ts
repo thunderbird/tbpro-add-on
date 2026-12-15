@@ -5,10 +5,15 @@ import { getDataFromAuthenticatedRequest } from './auth/client';
 import { validateJWT } from './auth/jwt';
 import {
   extractBearerToken,
-  isAccessTokenRevoked,
+  getAccessTokenDenial,
   validateOIDCToken,
 } from './auth/oidc';
-import { VERSION, X_LOGOUT_HEADER } from './config';
+import {
+  SUBSCRIPTION_REQUIRED_ERROR,
+  VERSION,
+  X_LOGOUT_HEADER,
+  X_SUBSCRIPTION_REQUIRED_HEADER,
+} from './config';
 import { wrapAsyncHandler } from './errors/routes';
 import { getUsedStorage } from './models';
 import { fromPrismaV2 } from './models/prisma-helper';
@@ -92,18 +97,35 @@ export function reject(
 }
 
 /**
- * Per-request session liveness gate (#960).
+ * Respond 403 with the marker the client uses to send the user to Accounts:
+ * the Keycloak session is live but the account has no active subscription
+ * (thunderbird-accounts#1443).
+ */
+export function rejectSubscriptionRequired(res: Response) {
+  res.setHeader(X_SUBSCRIPTION_REQUIRED_HEADER, '1');
+  res.status(403).json({
+    message: 'Not authorized: an active subscription is required',
+    error: SUBSCRIPTION_REQUIRED_ERROR,
+  });
+}
+
+/**
+ * Per-request Keycloak gate (#960, thunderbird-accounts#1443).
  *
  * If the request carries an OIDC access token that Keycloak reports inactive
- * (the user logged out, changed their password, or was force-logged-out by an
- * admin), set the `x-logout` header, respond 401, and return `true` so the
- * caller stops — a revoked session must not fall back to a still-unexpired JWT
- * cookie. Returns `false` (caller continues) when there is no bearer token, the
- * token is merely expired (handled by the normal refresh flow), or introspection
- * is inconclusive (Keycloak down) — so we never force logout on routine expiry
- * or an outage.
+ * (the user logged out, changed their password, was force-logged-out by an
+ * admin, or was deactivated), set the `x-logout` header and respond 401. If
+ * the session is live but the user has no active subscription, respond 403
+ * with the `x-subscription-required` header. Either way return `true` so the
+ * caller stops: such a request must not fall back to a still-unexpired JWT
+ * cookie.
+ *
+ * Returns `false` (caller continues) when there is no bearer token, the token
+ * is merely expired (handled by the normal refresh flow), or introspection is
+ * inconclusive (Keycloak down), so we never force logout on routine expiry or
+ * an outage.
  */
-export async function rejectIfSessionRevoked(
+export async function rejectIfOIDCAccessLost(
   req: Request,
   res: Response
 ): Promise<boolean> {
@@ -111,11 +133,16 @@ export async function rejectIfSessionRevoked(
   if (!token) {
     return false;
   }
-  if (await isAccessTokenRevoked(token)) {
+  const denial = await getAccessTokenDenial(token);
+  if (denial === 'revoked') {
     res.setHeader(X_LOGOUT_HEADER, '1');
     res
       .status(401)
       .json({ message: 'Not authorized: session is no longer active' });
+    return true;
+  }
+  if (denial === 'unsubscribed') {
+    rejectSubscriptionRequired(res);
     return true;
   }
   return false;
@@ -142,9 +169,9 @@ export async function requireAuth(
   res: Response,
   next: NextFunction
 ) {
-  // A revoked OIDC session must lose access immediately — do not fall back to a
-  // still-unexpired JWT cookie.
-  if (await rejectIfSessionRevoked(req, res)) {
+  // A revoked or unsubscribed OIDC session must lose access immediately — do
+  // not fall back to a still-unexpired JWT cookie.
+  if (await rejectIfOIDCAccessLost(req, res)) {
     return;
   }
 
@@ -157,6 +184,12 @@ export async function requireAuth(
       const validation = await validateOIDCToken(oidcToken);
 
       if (validation.isValid) {
+        // Normally caught by the gate above; this covers the case where that
+        // introspection was inconclusive and this one succeeded.
+        if (!validation.isSubscribed) {
+          return rejectSubscriptionRequired(res);
+        }
+
         // Add OIDC user info to request
         req.oidcUser = validation.userInfo;
 
@@ -238,7 +271,8 @@ export async function requireJWT(
 ) {
   // If the OIDC session behind this request has been revoked, deny and tell the
   // client to log out — regardless of the (still-unexpired) JWT cookie (#960).
-  if (await rejectIfSessionRevoked(req, res)) {
+  // Likewise deny a live session whose user has no active subscription.
+  if (await rejectIfOIDCAccessLost(req, res)) {
     return;
   }
 
