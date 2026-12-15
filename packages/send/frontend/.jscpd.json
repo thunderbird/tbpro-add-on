@@ -3,5 +3,10 @@
   "minLines": 5,
   "minTokens": 50,
   "format": ["typescript", "javascript", "vue"],
-  "ignore": ["**/*.test.ts", "**/*.spec.ts", "**/test/**"]
+  "ignore": [
+    "**/*.test.ts",
+    "**/*.spec.ts",
+    "**/test/**",
+    "**/l10n/locales/translations/**"
+  ]
 }

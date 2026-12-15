@@ -66,8 +66,16 @@ jobs:
               - '.github/workflows/validate.yml'
             frontend-changed:
               - 'packages/send/frontend/**'
+              # The translations submodule and the Fluent lint and pin steps
+              # below (#1090) live outside the frontend package.
+              - '.gitmodules'
+              - 'scripts/check-l10n-pin.sh'
+              - '.github/workflows/validate.yml'
             addon-changed:
               - 'packages/addon/**'
+              # _locales and the add-on's German tests come from these.
+              - 'packages/send/frontend/src/l10n/**'
+              - '.gitmodules'
 
   # When the backend code changes, run these steps
   backend-tests:
@@ -177,6 +185,9 @@ jobs:
     if: needs.detect-changes.outputs.frontend-changed == 'true'
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          # check-ftl also checks the pinned translations against en-US (#1090).
+          submodules: true
       - name: Install dependencies
         id: install-dependencies
         run: |
@@ -211,6 +222,26 @@ jobs:
         run: |
           cd packages/send/frontend
           pnpm dupes
+
+      # check-ftl.mjs fails on broken en-US or translations and warns about
+      # untranslated messages; moz-fluent-lint applies the l10n team's rules
+      # (#1090).
+      - name: Fluent lint
+        run: |
+          python3 -m venv /tmp/fluent-lint
+          /tmp/fluent-lint/bin/pip install --quiet --only-binary :all: --require-hashes \
+            -r packages/send/frontend/src/l10n/fluent-lint-requirements.txt
+          cd packages/send/frontend
+          PATH="/tmp/fluent-lint/bin:$PATH" pnpm lint:ftl
+
+      # Fails if the pin is not on l10n main; warns if it trails main.
+      - name: Check the translations pin
+        run: ./scripts/check-l10n-pin.sh
+
+      # The production builds' release guard, run here so a pin it rejects
+      # fails before merge rather than in main's builds.
+      - name: Check the translations for the release build
+        run: sh packages/send/frontend/scripts/l10n-build-guard.sh require
 
   # When the addon package code changes, run these steps
   addon-changes:

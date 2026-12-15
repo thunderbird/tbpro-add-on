@@ -18,6 +18,9 @@ fi
 # Check if environment NODE_ENV has been set to production
 if [ "$NODE_ENV" = "production" ]; then
     echo 'Starting production build 🐧'
+    ### Production ships translations; dev builds run English-only without them.
+    ### Before set-id.ts, so a failure leaves public/manifest.json untouched.
+    "$(dirname "$0")/l10n-build-guard.sh" require || exit 1
     # Pre-build makes sure the ID and name are set on the xpi for prod/stage
     ### Runs for the `web` target too, even though only the XPI cares about the
     ### id: vite's publicDir copies public/manifest.json into dist-web as well,
@@ -51,6 +54,7 @@ if ! vite build --config vite.config.js; then
     echo "ERROR: web app build failed" >&2
     exit 1
 fi
+"$(dirname "$0")/l10n-build-guard.sh" dist dist-web || exit 1
 echo 'Web app build complete 🎉'
 
 if [ "$TARGET" = "web" ]; then

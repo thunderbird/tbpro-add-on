@@ -19,6 +19,10 @@ import {
   t,
 } from './index';
 import { requestedLocales } from './negotiate';
+import fs from 'node:fs';
+import path from 'node:path';
+import { SHIPPED_LOCALES } from './shipped.mjs';
+import { byLocale, TRANSLATIONS } from './sources';
 import enUSAddon from './locales/en-US/addon.ftl?raw';
 import enUSSend from './locales/en-US/send.ftl?raw';
 
@@ -37,8 +41,54 @@ describe('negotiate', () => {
     expect(negotiate(['ja-JP-mac'], ['ja', 'en-US'])).toEqual(['ja', 'en-US']);
   });
 
-  it('lists available locales sorted', () => {
-    expect([...AVAILABLE_LOCALES]).toEqual([...AVAILABLE_LOCALES].sort());
+  it('offers only shipped locales, whatever else the submodule holds', () => {
+    expect([...AVAILABLE_LOCALES]).toEqual(['de', 'en-US', 'en-XA']);
+  });
+});
+
+describe('byLocale', () => {
+  it("ignores the l10n repo's en-US so this repo's copy always wins", () => {
+    const load = () => Promise.resolve('');
+    const locales = byLocale({
+      './locales/translations/en-US/send.ftl': load,
+      './locales/translations/de/send.ftl': load,
+      './locales/translations/de/addon.ftl': load,
+    });
+    expect(Object.keys(locales)).toEqual(['de']);
+    expect(locales.de).toHaveLength(2);
+  });
+
+  it.skipIf(!fs.existsSync(path.join(__dirname, 'locales/translations/de')))(
+    'globs every file of exactly the shipped locales from the submodule',
+    () => {
+      // Every declared file the submodule has must be globbed; brands.ftl is
+      // optional (English terms fill in), addon.ftl and send.ftl are not.
+      const byName = (a: string, b: string) => a.localeCompare(b);
+      const present = SHIPPED_LOCALES.flatMap((locale) =>
+        ['addon.ftl', 'brands.ftl', 'send.ftl']
+          .map((file) => `./locales/translations/${locale}/${file}`)
+          .filter((file) => fs.existsSync(path.join(__dirname, file)))
+      );
+      expect(Object.keys(TRANSLATIONS).sort(byName)).toEqual(
+        present.sort(byName)
+      );
+      for (const locale of SHIPPED_LOCALES) {
+        expect(present).toContain(`./locales/translations/${locale}/send.ftl`);
+        expect(present).toContain(`./locales/translations/${locale}/addon.ftl`);
+      }
+    }
+  );
+
+  it('keeps only the listed locales', () => {
+    const load = () => Promise.resolve('');
+    const locales = byLocale(
+      {
+        './locales/translations/de/send.ftl': load,
+        './locales/translations/fr/send.ftl': load,
+      },
+      ['de']
+    );
+    expect(Object.keys(locales)).toEqual(['de']);
   });
 });
 
@@ -111,12 +161,26 @@ describe('t / setLocale', () => {
       'Something went wrong. Please try again.'
     );
     t('send-error-unknown');
-    // DEV builds warn on the console; production calls Sentry instead.
-    const reports = import.meta.env.DEV
-      ? warn.mock.calls.filter(([m]) => String(m).includes('fell back'))
-      : captureMessage.mock.calls;
+    const reports = warn.mock.calls.filter(([m]) =>
+      String(m).includes('fell back')
+    );
     expect(reports).toHaveLength(1);
     warn.mockRestore();
+  });
+
+  it('sends Sentry only ids no bundle has, never per-message fallbacks, in production', async () => {
+    vi.stubEnv('DEV', false);
+    try {
+      await setLocale(['de']);
+      expect(t('send-error-unknown')).toBe(
+        'Something went wrong. Please try again.'
+      );
+      expect(captureMessage).not.toHaveBeenCalled();
+      t('send-does-not-exist');
+      expect(captureMessage).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it('does not call English a fallback when English is the first choice', async () => {

@@ -58,6 +58,7 @@ COPY packages/send/frontend/tailwind.config.cjs ./packages/send/frontend/
 COPY packages/send/frontend/tsconfig.json ./packages/send/frontend/
 COPY packages/send/frontend/tsconfig.client.base.json ./packages/send/frontend/
 COPY packages/send/frontend/scripts/gen-pseudo-locale.mjs ./packages/send/frontend/scripts/
+COPY packages/send/frontend/scripts/l10n-build-guard.sh ./packages/send/frontend/scripts/
 COPY packages/send/frontend/src ./packages/send/frontend/src
 COPY packages/send/frontend/public ./packages/send/frontend/public
 
@@ -66,7 +67,11 @@ WORKDIR /app/packages/send/frontend
 # Only the web app: `pnpm build` also builds the extension/management bundles and
 # zips an XPI, which needs bun and is irrelevant to a server-side image. Note the
 # absence of `--mode`: see the env-agnostic note at the top of this file.
-RUN pnpm exec vite build --config vite.config.js
+# The image is the production web app, so it must carry the translations
+# submodule (#1090): fail here rather than ship English only.
+RUN sh scripts/l10n-build-guard.sh require \
+    && pnpm exec vite build --config vite.config.js \
+    && sh scripts/l10n-build-guard.sh dist dist-web
 
 # Source maps are built (vite.config.js sets sourcemap: true) but are not shipped
 # here: the ECS/S3 pipeline is what uploads them to Sentry, and serving them from
