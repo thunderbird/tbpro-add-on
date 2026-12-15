@@ -51,6 +51,7 @@ services:
     # from outside.
     ports:
       - "127.0.0.1:${SEND_MINIO_PORT:-9000}:9000"
+      - "127.0.0.1:9001:9001" # web console
     environment:
       - MINIO_ROOT_USER=minioadmin
       - MINIO_ROOT_PASSWORD=minioadmin
@@ -125,6 +126,8 @@ services:
       # stops the stack here instead of surfacing as a NoSuchBucket later.
       minio-init:
         condition: service_completed_successfully
+      redis:
+        condition: service_started
 
   reverse-proxy:
     build:
@@ -137,6 +140,15 @@ services:
       - dev-tls-certs:/etc/nginx/tls
     depends_on:
       - backend
+
+  redis:
+    image: redis:8.12
+    container_name: local-redis
+    ports:
+      - '6379:6379'
+    volumes:
+      - redis-data:/data
+    restart: unless-stopped
 
   frontend:
     build:
@@ -156,3 +168,5 @@ volumes:
   backend-node-modules: # do not create on host
   frontend-node-modules: # do not create on host
   dev-tls-certs:
+  redis-data:
+    driver: local

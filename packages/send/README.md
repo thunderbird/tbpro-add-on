@@ -10,35 +10,63 @@ We have a detailed getting started guide in [our wiki](https://github.com/thunde
 
 ## Development
 
-To get started, you need to install the dependencies for the monorepo. You can do this by running the following command from the root of the monorepo:
+### Prerequisites
+
+- Node.js 22.11 or newer. The repo pins 22.23.5 through [Volta](https://volta.sh/).
+- pnpm 12.16.1 or newer. Running `corepack enable` picks up the version in `package.json`.
+- Docker with Compose v2 (Docker Desktop, OrbStack, Colima, …).
+
+### Quick start
+
+From the **repo root**:
 
 ```sh
 pnpm install
-```
-
-Then run the full stack (you can use this command anytime you want to run the application back
-again):
-
-```sh
 pnpm run dev:send
 ```
 
-That is the whole setup. `dev:send` does the two things a fresh checkout is missing before it hands
-off to `docker compose`: it creates any absent `.env` by copying the `.env.sample` next to it (they
-are gitignored, and compose reads `backend/.env` itself, so without one the stack fails outright
-with `env file .../packages/send/backend/.env not found`), and it generates the backend image's
-build context. An `.env` you already have is never touched, and a second run has nothing to do.
+That is the whole setup, and `pnpm run dev:send` is also how you start the stack again later.
+It runs `scripts/dev-send.sh`, which:
 
-To *reset* your `.env` files back to the samples there is a separate script. It prompts for a `Y`
-and **overwrites** any `.env` already in `frontend/`, `backend/` and `e2e/`:
+1. Copies each missing `.env` from its `.env.sample` (in `frontend/`, `backend/` and `e2e/`). It
+   never changes an `.env` you already have.
+2. Generates the backend image's build context (`backend/.docker-build`).
+3. Runs `docker compose up --build`.
+4. **On macOS only:** adds the dev proxy's self-signed certificate to your login keychain, so
+   Firefox and Thunderbird trust `https://localhost:8088` without you adding an exception. macOS may
+   ask for your password the first time. Set `SEND_SKIP_CERT_TRUST=1` to skip this step. On other
+   platforms, add the exception by hand (see [Using the webapp](#using-the-webapp)).
+5. Follows the container logs. Ctrl-C stops following the logs; the stack keeps running. To start
+   without following the logs, run `./scripts/dev-send.sh --detach` instead.
+
+Once it is up:
+
+| URL / port               | What                                               |
+| ------------------------ | -------------------------------------------------- |
+| `http://localhost:5173`  | Frontend (Vite dev server), the web app            |
+| `https://localhost:8088` | TLS dev proxy in front of the backend              |
+| `localhost:8080`         | Backend, direct                                    |
+| `localhost:9000`         | MinIO backend    |
+| `localhost:9001`         | MinIO console  ( Log in with minioadmin / minioadmin) |
+| `localhost:5555`         | Prisma Studio -- DB GUI   |
+| `localhost:9229`         | Node debugger ([see below](#vscode-debugger-for-the-backend)) |
+| `localhost:6379`         | Redis         |
+
+To stop the stack, run `docker compose down` from the repo root. Add `-v` to also delete the
+database, Redis data and the dev certificate.
+
+>[!TIP]
+> Setting up an alias to stop and tear down the stack can be useful. For example in your shell config file: `alias burnit='docker compose down -v` 
+
+#### Resetting your `.env` files
+
+> [!WARNING]
+> This **overwrites** every `.env` in `frontend/`, `backend/` and `e2e/` with its sample. It asks you
+> to confirm with `Y` first.
 
 ```sh
 pnpm --filter send-suite run setup
 ```
-
-(There is also a `setup:local`, which flips the public-login flags on afterwards. The samples
-ship those flags on, so it does nothing `setup` doesn't; CI still calls it.)
-
 
 ### Setting up the environment
 
@@ -71,57 +99,43 @@ never chat or email. See the commented entry in `backend/.env.sample`.
 
 #### Rate limiting
 
-A subset of backend routes (token refresh, authenticated container reads, container and item
-mutations, share-link creation and the owner's share-link lookups, upload creation) are rate
-limited per user, with the counters kept in Redis so the limit means the same thing across every
-backend instance. Sign-in itself and the public share-link/download routes are not limited — see
-the design doc for the exact list. It is **opt-in through `REDIS_URL`**: the
-sample leaves it empty and `compose.yml` runs no Redis, so locally (and in E2E/CI) the limiter is
-a no-op and requests are unlimited. Set `REDIS_URL` to exercise it; once configured, an
-unreachable Redis fails closed with `503` rather than letting requests through unlimited. Limits
-live in `backend/src/config.ts` (`RATE_LIMITS`: `auth` 10/min, `read` 100/min, `sensitive` 30/min)
-and each is overridable with `RL_<TIER>_MAX` / `RL_<TIER>_WINDOW_MS`. Over-limit requests get a
-`429` with `Retry-After`, which the frontend's API client honours and retries once. The design
-and its rationale are in [`docs/design/rate-limiting-send-backend.md`](../../docs/design/rate-limiting-send-backend.md).
+Some backend routes are rate limited per user. The counters live in Redis, so a user's limit is
+the same across every backend instance. These routes are limited:
 
-### Loading the TB Extension
+- token refresh
+- authenticated container reads
+- container and item mutations
+- share-link creation, and the owner's share-link lookups
+- upload creation
 
-> **Out of date.** This describes the old standalone "Thunderbird Send" add-on, which is no longer
-> built or shipped — and the build that produced its `.xpi` is broken, so the file you get is missing
-> its background script. To work on the add-on, use `packages/addon` and follow
-> [its README](../addon/README.md). Removing the leftovers here is tracked in
-> [#1243](https://github.com/thunderbird/tbpro-add-on/issues/1243).
+Sign-in and the public share-link and download routes are not limited. The
+[design doc](../../docs/design/rate-limiting-send-backend.md) has the exact list and the reasoning
+behind it.
 
-Make sure you add your localhost certificate. We have an
-[In depth guide](https://github.com/thunderbird/send-suite/issues/190).
+| Tier        | Default    | Override with                                |
+| ----------- | ---------- | -------------------------------------------- |
+| `auth`      | 10 / min   | `RL_AUTH_MAX`, `RL_AUTH_WINDOW_MS`           |
+| `read`      | 100 / min  | `RL_READ_MAX`, `RL_READ_WINDOW_MS`           |
+| `sensitive` | 30 / min   | `RL_SENSITIVE_MAX`, `RL_SENSITIVE_WINDOW_MS` |
 
-To load this in Thunderbird:
+The defaults are defined in `RATE_LIMITS` in `backend/src/config.ts`. To hit a limit quickly while
+testing, set something like `RL_READ_MAX=3`. A request over the limit gets `429` with a
+`Retry-After` header. The frontend's API client honours that header and retries the request once.
 
-- Go to Settings and click `Add-ons and Themes` in the lower left-hand corner
-- In the "Manage your Extensions" window, click the gear icon in the upper right and choose `Debug Add-ons`
-- On the "Mozilla Thunderbird" page that appears, click the `Load Temporary Add-on...` button in the upper-right.
-- Navigate to the root directory and choose the xpi you generated earlier.
+Redis is running locally on setup. To inspect redis locally, you can run 
 
-### Using the Extension
+```
+docker compose exec redis redis-cli
+```
+For info on what commands you can use with redis' cli, see this [guide](https://redis.io/docs/latest/commands/redis-8-12-commands/).
 
-- After loading the extension, go to Settings and click `Composition` in the left-hand menu.
-- Scroll down to "Attachments" and click the `Add Thunderbird Send` button
-- In the Thunderbird Send configuration panel, click the `Log into Mozilla Account` button
-- In the popup, follow the Mozilla Account login flow
-- After you successfully log in, the popup should close (or you can manually close it)
+### Working on the Thunderbird add-on
 
-You can now right-click attachments in emails and choose "Convert to Thunderbird Send". You'll be prompted for an optional password to protect the attachment.
-
-Successful conversion results in a "beautiful" link being added to your message body.
-
-Note: the link will only work on your local machine, as the URL is a `localhost` one. (But you should be able to open it in a browser and see that the file downloads and can be viewed).
-
-### Submitting .xpi to ATN
-
-Nothing is submitted to ATN any more. The add-on ships inside Thunderbird as the built-in system
-add-on, built from `packages/addon` — see the root [README](../../README.md#deployment) for how a
-release is cut. This section and the two above it describe the old standalone "Thunderbird Send"
-add-on, which is no longer built or published; removing what is left of it is tracked in
+Send ships inside Thunderbird as part of the built-in Thundermail add-on, which is built from
+`packages/addon`. To build it and point it at this local stack, follow the
+[`packages/addon` README](../addon/README.md). Nothing is submitted to ATN anymore. The root
+[README](../../README.md#deployment) describes how a release is cut. The old standalone
+"Thunderbird Send" add-on is no longer built; removing what is left of it is tracked in
 [#1243](https://github.com/thunderbird/tbpro-add-on/issues/1243).
 
 ### Public login
@@ -133,11 +147,9 @@ on by default: both `.env.sample` files ship `ALLOW_PUBLIC_LOGIN=true` and
 
 ### Using the webapp
 
-1. Visit `https://localhost:8088/` and accept the self-signed certificate
-  
-    In Firefox, you'll want to add an exception for this certificate. To do this you will need to go to Manage Certificates. First go to your Settings and select `Privacy & Security`. Under `Connection and software security` select `Advanced Settings`, then go `Manage Certificates` under `Certificates`.
+1. Make sure your browser trusts the self-signed certificate at `https://localhost:8088/`.
 
-    Next you will add the certificate using these steps:
+    To add an exception by hand in Firefox, open Settings → `Privacy & Security`. Under `Certificates`, click `View Certificates…`, then:
       1. Click on Servers tab
       2. Click on "Add Exception"
       3. Add https://localhost:8088
@@ -348,6 +360,7 @@ When you're done with the project, you can run:
 docker compose down -v
 ```
 
-This stops containers and removes containers, networks, volumes, and images created by `dev`.
-
-Note: All named volumes are persisted. You can see these expressed as `volumes` on the `compose.yml` file.
+This stops and removes the containers and networks, and also the named volumes listed under
+`volumes:` in `compose.yml` (the database, Redis data and the dev
+certificate). Built images are kept. Without `-v`, the volumes are kept and your data is still
+there the next time you start the stack.
