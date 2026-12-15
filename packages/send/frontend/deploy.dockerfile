@@ -90,7 +90,7 @@ RUN find dist-web -name '*.map' -delete \
 # two arches are built by independent jobs that each resolve the tag themselves,
 # so a floating tag can stitch a manifest list with two different nginx
 # versions. Bump deliberately; the sed assertions below catch layout drift.
-FROM nginx:1.30.8 AS runtime
+FROM nginx:1.30.9 AS runtime
 
 # jq: used by the runtime-config entrypoint to emit a JSON-escaped config.js.
 # curl: used by the HEALTHCHECK below.
