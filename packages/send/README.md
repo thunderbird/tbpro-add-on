@@ -4,6 +4,15 @@ Thunderbird Send is an end-to-end encrypted file sharing solution, allowing you 
 
 Send is part of [Thundermail](https://thundermail.com/) — or feel free to follow the guide below to run a local or self-hosted version for yourself!
 
+### Stack Overview
+| Component               | Technology   |
+| ------------------------ | ------------------- |
+| Cloud Storage | [MinIO fork](https://silo.pgsty.com/)(dev) / [BlackBlaze B2](https://www.backblaze.com/apidocs) (prod)|
+| Database | [PostgreSQL](https://www.postgresql.org/)|
+| Backend | [Express.js](https://expressjs.com/) (TypeScript)|
+| Frontend| [Vue.js](https://vuejs.org/) (Typescript) |
+| Rate limiting| [Redis](https://redis.io/docs/latest/)|
+
 ## Getting started
 
 We have a detailed getting started guide in [our wiki](https://github.com/thunderbird/send-suite/wiki)
