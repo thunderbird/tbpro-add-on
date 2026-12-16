@@ -6,12 +6,21 @@
         "name": "isTelemetryEnabled",
         "type": "function",
         "description": "Returns whether Thunderbird telemetry is currently enabled in the client. Telemetry is enabled only when both datareporting.policy.dataSubmissionEnabled and datareporting.healthreport.uploadEnabled are true. Defaults to false (opted out) if the state cannot be read.",
-        "async": true,
-        "parameters": [],
-        "returns": {
-          "type": "boolean",
-          "description": "True if telemetry is enabled; false if the user has opted out or the state cannot be read."
-        }
+        "async": "callback",
+        "parameters": [
+          {
+            "type": "function",
+            "name": "callback",
+            "optional": true,
+            "parameters": [
+              {
+                "name": "enabled",
+                "type": "boolean",
+                "description": "True if telemetry is enabled; false if the user has opted out or the state cannot be read."
+              }
+            ]
+          }
+        ]
       }
     ],
     "events": [
