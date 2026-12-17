@@ -114,6 +114,7 @@ services:
       # shell the value too. No connection pooler locally, so it matches
       # DATABASE_URL.
       - DIRECT_DATABASE_URL=postgres://postgres:postgres@db:5432/send-suite
+      - REDIS_URL=redis://redis:6379
     volumes:
       - ./packages/send/backend:/app
       - backend-node-modules:/app/node_modules
@@ -145,7 +146,7 @@ services:
     image: redis:8.12
     container_name: local-redis
     ports:
-      - '6379:6379'
+      - '127.0.0.1:6379:6379'
     volumes:
       - redis-data:/data
     restart: unless-stopped

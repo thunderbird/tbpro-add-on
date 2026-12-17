@@ -50,7 +50,7 @@ Once it is up:
 | ------------------------ | -------------------------------------------------- |
 | `http://localhost:5173`  | Frontend (Vite dev server), the web app            |
 | `https://localhost:8088` | TLS dev proxy in front of the backend              |
-| `localhost:8080`         | Backend, direct                                    |
+| `localhost:8080`         | Backend                                    |
 | `localhost:9000`         | MinIO backend    |
 | `localhost:9001`         | MinIO console  ( Log in with minioadmin / minioadmin) |
 | `localhost:5555`         | Prisma Studio -- DB GUI   |
