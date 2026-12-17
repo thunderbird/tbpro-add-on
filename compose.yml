@@ -51,7 +51,7 @@ services:
     # from outside.
     ports:
       - "127.0.0.1:${SEND_MINIO_PORT:-9000}:9000"
-      - "127.0.0.1:9001:9001" # web console
+      - "127.0.0.1:${SEND_MINIO_CONSOLE_PORT:-9001}:9001" # web console
     environment:
       - MINIO_ROOT_USER=minioadmin
       - MINIO_ROOT_PASSWORD=minioadmin

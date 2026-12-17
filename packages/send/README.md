@@ -7,7 +7,7 @@ Send is part of [Thundermail](https://thundermail.com/) — or feel free to foll
 ### Stack Overview
 | Component               | Technology   |
 | ------------------------ | ------------------- |
-| Cloud Storage | [MinIO fork](https://silo.pgsty.com/)(dev) / [BlackBlaze B2](https://www.backblaze.com/apidocs) (prod)|
+| Cloud Storage | [MinIO fork](https://silo.pgsty.com/)(dev) / [Blackblaze B2](https://www.backblaze.com/apidocs) (prod)|
 | Database | [PostgreSQL](https://www.postgresql.org/)|
 | Backend | [Express.js](https://expressjs.com/) (TypeScript)|
 | Frontend| [Vue.js](https://vuejs.org/) (Typescript) |
@@ -41,11 +41,7 @@ It runs `scripts/dev-send.sh`, which:
    never changes an `.env` you already have.
 2. Generates the backend image's build context (`backend/.docker-build`).
 3. Runs `docker compose up --build`.
-4. **On macOS only:** adds the dev proxy's self-signed certificate to your login keychain, so
-   Firefox and Thunderbird trust `https://localhost:8088` without you adding an exception. macOS may
-   ask for your password the first time. Set `SEND_SKIP_CERT_TRUST=1` to skip this step. On other
-   platforms, add the exception by hand (see [Using the webapp](#using-the-webapp)).
-5. Follows the container logs. Ctrl-C stops following the logs; the stack keeps running. To start
+4. Follows the container logs. Ctrl-C stops following the logs; the stack keeps running. To start
    without following the logs, run `./scripts/dev-send.sh --detach` instead.
 
 Once it is up:
@@ -65,7 +61,7 @@ To stop the stack, run `docker compose down` from the repo root. Add `-v` to als
 database, Redis data and the dev certificate.
 
 >[!TIP]
-> Setting up an alias to stop and tear down the stack can be useful. For example in your shell config file: `alias burnit='docker compose down -v` 
+> Setting up an alias to stop and tear down the stack can be useful. For example in your shell config file: `alias burnit="docker compose down -v"` 
 
 #### Resetting your `.env` files
 
