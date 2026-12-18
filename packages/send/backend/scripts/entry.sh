@@ -62,6 +62,17 @@ else
     # rebuild alone would leave a stale client after a schema edit.
     echo 'Generating prisma client...'
     pnpm db:generate
+
+    # After generate, not before: the seed imports @prisma/client, and the
+    # node_modules volume can be missing or stale until the client is generated
+    # above. Dev only; prisma/seed.ts also refuses to run in production.
+    if [ "$RUN_SEED_ON_BOOT" = "true" ]; then
+        echo 'Seeding database (RUN_SEED_ON_BOOT=true)...'
+        pnpm db:seed
+    else
+        echo 'Skipping seeding database (RUN_SEED_ON_BOOT not "true").'
+    fi
+
     echo 'Starting dev server with debugger'
     echo 'Starting db browser on http://localhost:5555'
     pnpm debug

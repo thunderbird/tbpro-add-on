@@ -51,6 +51,7 @@ services:
     # from outside.
     ports:
       - "127.0.0.1:${SEND_MINIO_PORT:-9000}:9000"
+      - "127.0.0.1:${SEND_MINIO_CONSOLE_PORT:-9001}:9001" # web console
     environment:
       - MINIO_ROOT_USER=minioadmin
       - MINIO_ROOT_PASSWORD=minioadmin
@@ -108,11 +109,13 @@ services:
       # (not just in .env) because entry.sh reads it in the shell before node
       # loads dotenv. See scripts/entry.sh and tbpro-add-on#1069.
       - RUN_MIGRATIONS_ON_BOOT=true
+      - RUN_SEED_ON_BOOT=true
       # Same reason: prisma's preflight (scripts/require-direct-url.sh) reads the
       # shell environment first. .env is only bind-mounted below, so give the
       # shell the value too. No connection pooler locally, so it matches
       # DATABASE_URL.
       - DIRECT_DATABASE_URL=postgres://postgres:postgres@db:5432/send-suite
+      - REDIS_URL=redis://redis:6379
     volumes:
       - ./packages/send/backend:/app
       - backend-node-modules:/app/node_modules
@@ -125,6 +128,8 @@ services:
       # stops the stack here instead of surfacing as a NoSuchBucket later.
       minio-init:
         condition: service_completed_successfully
+      redis:
+        condition: service_started
 
   reverse-proxy:
     build:
@@ -137,6 +142,15 @@ services:
       - dev-tls-certs:/etc/nginx/tls
     depends_on:
       - backend
+
+  redis:
+    image: redis:8.12
+    container_name: local-redis
+    ports:
+      - '127.0.0.1:6379:6379'
+    volumes:
+      - redis-data:/data
+    restart: unless-stopped
 
   frontend:
     build:
@@ -156,3 +170,5 @@ volumes:
   backend-node-modules: # do not create on host
   frontend-node-modules: # do not create on host
   dev-tls-certs:
+  redis-data:
+    driver: local

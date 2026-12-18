@@ -6,6 +6,9 @@
   "license": "MPL-2.0",
   "author": "Thunderbird",
   "main": "index.js",
+  "prisma": {
+    "seed": "ts-node prisma/seed.ts"
+  },
   "scripts": {
     "bootstrap": "pnpm i --filter send-backend && pnpm db:generate && pnpm build:image",
     "build": "pnpm exec tsc -p tsconfig.build.json && tsc-alias -p tsconfig.build.json",
@@ -15,6 +18,7 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:reset": "prisma migrate reset --force",
+    "db:seed": "prisma db seed",
     "db:update": "sh scripts/require-direct-url.sh && prisma migrate deploy",
     "debug": "prisma studio & nodemon -e js,ts --exec 'node --inspect=0.0.0.0:9229 --require ts-node/register -r tsconfig-paths/register src/index.ts'",
     "debug:attach": "nodemon -e js,ts --exec 'node --inspect=0.0.0.0:9229 --require ts-node/register -r tsconfig-paths/register src/index.ts'",
