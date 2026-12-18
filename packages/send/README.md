@@ -21,16 +21,29 @@ We have a detailed getting started guide in [our wiki](https://github.com/thunde
 
 ### Prerequisites
 
-- Node.js 22.11 or newer. The repo pins 22.23.5 through [Volta](https://volta.sh/).
-- pnpm 12.16.1 or newer. Running `corepack enable` picks up the version in `package.json`.
-- Docker with Compose v2 (Docker Desktop, OrbStack, Colima, …).
+- [Node.js](https://nodejs.org/en/download/) 22.11 or newer. 
+- [pnpm](https://pnpm.io/installation) 12.16.1 or newer. 
+- [Docker](https://www.docker.com/get-started/) with Compose v2 (Docker Desktop, OrbStack, Colima, …).
+- [mise](https://mise.jdx.dev/) 
 
 ### Quick start
+
+We use [mise](https://mise.jdx.dev/) as our version manager and it is the recommended install method. To get set up, follow these instructions:
+
+  1. Install mise (or: brew install mise / your package manager — https://mise.jdx.dev/installing-mise.html)
+   ```sh
+    curl https://mise.run | sh
+   ```
+  2. Hook it into your shell, then open a new shell following these [instructions](https://mise.jdx.dev/shell-setup.html)
+
+  3. From the repo root, install the pinned toolchain
+  ```sh
+    mise install
+  ```
 
 From the **repo root**:
 
 ```sh
-pnpm install
 pnpm run dev:send
 ```
 
@@ -161,8 +174,16 @@ on by default: both `.env.sample` files ship `ALLOW_PUBLIC_LOGIN=true` and
       4. Click "Get Certificate"
       5. Click "Confirm Security Exception"
 
-2. Then, you can open `http://localhost:5173/`
-3. Click the `Profile` link in the sidebar and click `Log into Moz Acct`
+2. Then, you can open `http://localhost:5173/login`
+3. You can register a new account or use one of the seeded users. Seeded users use the password, DB_SEEDED_USER_PASSWORD, defined in the `.env.sample`, so you can set your own in your `.env` file. Accounts that you can use:
+
+    | Email | Tier|
+    |-------|-----|
+    | free@example.com| Free|
+    | pro@example.com| Pro|
+    |emphemeral@example.com | Emphemeral| 
+    | admin@example.com | Pro|
+
 4. After logging in, go to `My Files` in the sidebar
 
 From here, you can do things like create folders, upload files to folders, and create share links. (Note that the share links will only be valid on your machines, since they'll have `localhost` addresses.)

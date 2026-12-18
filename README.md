@@ -37,7 +37,7 @@ curl https://mise.run | sh
 echo 'eval "$(~/.local/bin/mise activate bash)"' >> ~/.bashrc
 #    fish:
 echo '~/.local/bin/mise activate fish | source' > ~/.config/fish/conf.d/mise.fish
-#    (zsh and others: https://mise.jdx.dev/installing-mise.html#shells)
+#    (zsh and others: https://mise.jdx.dev/shell-setup.html)
 
 # 3. From the repo root, install the pinned toolchain
 mise install
