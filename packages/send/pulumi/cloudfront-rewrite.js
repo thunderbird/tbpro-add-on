@@ -1,7 +1,17 @@
 async function handler(event) {
   const request = event.request;
   const apiPath = "/api";
-  const ignorePaths = ['/assets', '/fonts', '/icons', '/sitemap.txt'];
+  const ignorePaths = [
+    '/assets',
+    '/fonts',
+    '/icons',
+    '/sitemap.txt',
+    // Files copied from frontend/public/. Without these the SPA's index.html is
+    // served in their place.
+    '/config.js',
+    '/manifest.json',
+    '/bird.svg',
+  ];
   const pathCheckFn = (path) => request.uri.startsWith(path);
 
   // If our api path is the first thing that's found in the uri then remove it from the uri.
