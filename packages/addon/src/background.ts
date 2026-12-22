@@ -10,7 +10,7 @@ import { useApiStore } from '@send-frontend/stores';
 import useKeychainStore from '@send-frontend/stores/keychain-store';
 import useUserStore from '@send-frontend/stores/user-store';
 
-import { BASE_URL } from '@send-frontend/apps/common/constants';
+import { ACCOUNTS_URL, BASE_URL } from '@send-frontend/apps/common/constants';
 import {
   ALL_UPLOADS_ABORTED,
   ALL_UPLOADS_COMPLETE,
@@ -39,6 +39,7 @@ import {
 
 import init from '@send-frontend/lib/init';
 import { restoreKeysUsingLocalStorage } from '@send-frontend/lib/keychain';
+import { listenForSubscriptionRequired } from '@send-frontend/lib/subscriptionRequired';
 
 import { initSharedPinia } from '@send-frontend/lib/shared-pinia';
 import { requestedLocales, setLocale } from '@send-frontend/l10n';
@@ -57,6 +58,11 @@ import { gateSentryOnTelemetry } from './sentryGate';
 // Initialize the shared Pinia instance that will be used by both
 // background and extension contexts
 initSharedPinia();
+
+// A background request can be refused for lack of an active subscription
+// (x-subscription-required). The add-on pages listen for themselves through
+// setupApp; this covers requests made from here.
+listenForSubscriptionRequired(ACCOUNTS_URL);
 
 // Once we have an active Pinia instance, we can get references
 // to our stores. We initialize everything in the cloud init
