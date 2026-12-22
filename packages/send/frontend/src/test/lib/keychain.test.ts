@@ -1,4 +1,8 @@
-import { Keychain, Util } from '@send-frontend/lib/keychain';
+import {
+  FolderKeyMismatchError,
+  Keychain,
+  Util,
+} from '@send-frontend/lib/keychain';
 import { describe, expect, it } from 'vitest';
 
 describe('AES Key Generation', () => {
@@ -352,5 +356,22 @@ describe('Backup encryption/decryption', async () => {
       salt
     );
     expect(plaintext).toEqual(decrypted);
+  });
+});
+
+describe('Folder key lookup', () => {
+  it('names the problem when the private key does not match', async () => {
+    const original = new Keychain();
+    await original.rsa.generateKeyPair();
+    await original.newKeyForContainer('folder');
+
+    const stale = new Keychain();
+    await stale.rsa.generateKeyPair();
+    stale._keys = { ...original._keys };
+
+    const error = await stale.get('folder').catch((e) => e);
+    expect(error).toBeInstanceOf(FolderKeyMismatchError);
+    expect(error.message).toContain('encryption key on this device');
+    expect(error.cause.name).toBe('OperationError');
   });
 });
