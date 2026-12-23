@@ -232,6 +232,7 @@ send-upload-error-failed-detail = Hochladen fehlgeschlagen: { $message }
 send-download-progress-downloading = Datei wird heruntergeladen
 send-download-progress-decrypting = Datei wird entschlüsselt
 send-download-error-no-key = Schlüssel zum Entschlüsseln nicht gefunden
+send-error-folder-key-mismatch = Dieser Ordner konnte mit dem Verschlüsselungsschlüssel auf diesem Gerät nicht entsperrt werden. Stellen Sie Ihren Verschlüsselungsschlüssel wieder her und versuchen Sie es erneut.
 send-download-error-no-pieces = Keine gültigen Dateiteile gefunden
 
 send-login-required = Sie müssen sich mit Ihrem { -mozilla-account-brand } anmelden. Stellen Sie sicher, dass Sie auf der Zulassungsliste für den Alpha-Zugang stehen.

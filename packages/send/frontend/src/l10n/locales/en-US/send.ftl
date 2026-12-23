@@ -339,6 +339,8 @@ send-download-progress-downloading = Downloading file
 send-download-progress-decrypting = Decrypting file
 # The folder’s key is missing on this device.
 send-download-error-no-key = Wrapping key not found
+# Shown when the key on this device can’t open a folder.
+send-error-folder-key-mismatch = This folder couldn’t be unlocked with the encryption key on this device. Restore your encryption key and try again.
 # None of the file’s parts could be found.
 send-download-error-no-pieces = No valid pieces found
 

@@ -6,6 +6,17 @@ import { Backup as BackupUserStore } from '@send-frontend/stores/user-store.type
 export type JwkKeyPair = Record<'publicKey' | 'privateKey', string>;
 
 /**
+ * Thrown when this device's private key cannot unwrap a folder key.
+ * Keep original error as `cause`.
+ */
+export class FolderKeyMismatchError extends Error {
+  constructor(cause: unknown) {
+    super(t('send-error-folder-key-mismatch'), { cause });
+    this.name = 'FolderKeyMismatchError';
+  }
+}
+
+/**
  * Thrown when a restore fails specifically because the passphrase cannot unwrap
  * the backup content key — i.e. the passphrase is genuinely wrong/mismatched.
  *
@@ -438,11 +449,19 @@ export class Keychain {
     if (!wrappedKeyStr) {
       throw Error(`You don't have the key to decrypt this container`);
     }
-    const unwrappedKey = await this.rsa.unwrapContainerKey(
-      wrappedKeyStr,
-      this.rsa.privateKey
-    );
-    return unwrappedKey;
+    try {
+      return await this.rsa.unwrapContainerKey(
+        wrappedKeyStr,
+        this.rsa.privateKey
+      );
+    } catch (error) {
+      // Checked by name: DOMException is not an Error subclass everywhere.
+      if ((error as { name?: string })?.name !== 'OperationError') {
+        throw error;
+      }
+      console.error(`Folder key does not match the private key: ${id}`, error);
+      throw new FolderKeyMismatchError(error);
+    }
   }
 
   remove(id: string): void {
