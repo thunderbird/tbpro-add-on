@@ -163,10 +163,25 @@ describe(`Sharing Store`, () => {
         await expect(stored.get('shared-folder')).resolves.toBeDefined();
       });
 
-      it(`keeps the keypair already loaded on this page`, async () => {
+      async function mockSecondLink() {
+        vi.mocked(getContainerKeyFromChallenge).mockResolvedValueOnce({
+          status: 'accepted',
+          unwrappedKey: await new Keychain().container.generateContainerKey(),
+          containerId: 'second-shared-folder',
+        });
+      }
+
+      // A signed-in user's keychain as init() leaves it: loaded and stored.
+      async function signedInKeychain() {
         const { keychain } = useKeychainStore();
         await keychain.rsa.generateKeyPair();
         await keychain.newKeyForContainer('own-folder');
+        await keychain.store();
+        return keychain;
+      }
+
+      it(`keeps the keypair already loaded on this page`, async () => {
+        const keychain = await signedInKeychain();
         const { publicKey } = await keychain.exportKeypair();
 
         await useSharingStore().acceptAccessLink('link-1', 'secret');
@@ -176,6 +191,34 @@ describe(`Sharing Store`, () => {
         await expect(keychain.get('shared-folder')).resolves.toBeDefined();
         const stored = await storedKeychain();
         expect((await stored.exportKeypair()).publicKey).toEqual(publicKey);
+        await expect(stored.get('shared-folder')).resolves.toBeDefined();
+      });
+
+      it(`adds the shared key to keys another tab stored since`, async () => {
+        await signedInKeychain();
+        const otherTab = new Keychain();
+        await otherTab.load();
+        await otherTab.newKeyForContainer('new-folder');
+        await otherTab.store();
+
+        await useSharingStore().acceptAccessLink('link-1', 'secret');
+
+        const stored = await storedKeychain();
+        expect(Object.keys(stored.keys).sort()).toEqual([
+          'new-folder',
+          'own-folder',
+          'shared-folder',
+        ]);
+      });
+
+      it(`stores nothing when the keys in memory are no longer stored`, async () => {
+        const keychain = await signedInKeychain();
+        localStorage.clear(); // signed out in another tab
+
+        await useSharingStore().acceptAccessLink('link-1', 'secret');
+
+        expect(localStorage.length).toBe(0);
+        await expect(keychain.get('shared-folder')).resolves.toBeDefined();
       });
 
       it(`keeps the stored keypair when no folder keys are stored`, async () => {
@@ -197,11 +240,7 @@ describe(`Sharing Store`, () => {
         const sharingStore = useSharingStore();
 
         await sharingStore.acceptAccessLink('link-1', 'secret');
-        vi.mocked(getContainerKeyFromChallenge).mockResolvedValueOnce({
-          status: 'accepted',
-          unwrappedKey: await new Keychain().container.generateContainerKey(),
-          containerId: 'second-shared-folder',
-        });
+        await mockSecondLink();
         await sharingStore.acceptAccessLink('link-2', 'secret');
 
         await expect(keychain.get('shared-folder')).resolves.toBeDefined();
@@ -210,6 +249,44 @@ describe(`Sharing Store`, () => {
         ).resolves.toBeDefined();
         expect(localStorage.getItem('lb/rsa')).toBeNull();
         expect(localStorage.getItem('lb/keys')).toBeNull();
+      });
+
+      it(`stores the keys once the device has its own`, async () => {
+        const sharingStore = useSharingStore();
+        await sharingStore.acceptAccessLink('link-1', 'secret');
+        const own = new Keychain(); // e.g. a restore on this page
+        await own.rsa.generateKeyPair();
+        await own.store();
+        const { publicKey } = await own.exportKeypair();
+
+        await mockSecondLink();
+        await sharingStore.acceptAccessLink('link-2', 'secret');
+
+        const stored = await storedKeychain();
+        expect((await stored.exportKeypair()).publicKey).toEqual(publicKey);
+        await expect(stored.get('second-shared-folder')).resolves.toBeDefined();
+      });
+
+      it(`forgets keys that are only in memory`, async () => {
+        const { keychain } = useKeychainStore();
+        const sharingStore = useSharingStore();
+        await sharingStore.acceptAccessLink('link-1', 'secret');
+
+        sharingStore.forgetUnstoredKeys();
+
+        expect(keychain.rsa.publicKey).toBeUndefined();
+        expect(keychain.keys).toEqual({});
+      });
+
+      it(`keeps stored keys when forgetting unstored ones`, async () => {
+        const keychain = await signedInKeychain();
+        const sharingStore = useSharingStore();
+        await sharingStore.acceptAccessLink('link-1', 'secret');
+
+        sharingStore.forgetUnstoredKeys();
+
+        await expect(keychain.get('own-folder')).resolves.toBeDefined();
+        await expect(keychain.get('shared-folder')).resolves.toBeDefined();
       });
     });
   });

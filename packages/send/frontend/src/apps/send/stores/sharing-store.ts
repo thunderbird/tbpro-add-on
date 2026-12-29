@@ -27,13 +27,14 @@ type AccessLinks = {
 const useSharingStore = defineStore('sharingManager', () => {
   const { api } = useApiStore();
   const { user } = useUserStore();
-  const { keychain } = useKeychainStore();
+  const { keychain, resetKeychain } = useKeychainStore();
 
   const sharer = new Sharer(user as UserType, keychain as Keychain, api);
 
-  // A keypair made for a visitor who has no keys on this device. It's kept in
-  // memory for this page only, never stored.
-  let visitorPublicKey: CryptoKey | undefined;
+  // True while the keychain in memory isn't the one stored on this device: a
+  // visitor's keypair, or keys left in memory after signing out in another tab.
+  // forgetUnstoredKeys() drops it so nothing else on the page stores it.
+  let keysNotStored = false;
 
   const _links = ref<AccessLinks>([]);
 
@@ -83,19 +84,27 @@ const useSharingStore = defineStore('sharingManager', () => {
     }
 
     const { unwrappedKey, containerId } = result;
-    // keychain.add() needs an RSA keypair to wrap the container key. Reuse the
-    // keys already on this device (loaded by init(), or else from storage);
-    // storing a new keypair would replace a signed-in user's own keys.
-    if (!keychain.rsa.publicKey && !(await keychain.load())) {
+    // keychain.add() needs an RSA keypair to wrap the container key. Use the
+    // keys stored on this device, so a signed-in user's own keys are never
+    // replaced. Without stored keys, the keypair stays in memory only.
+    const hasStoredKeys = await keychain.load();
+    if (!hasStoredKeys && !keychain.rsa.publicKey) {
       await keychain.rsa.generateKeyPair();
-      visitorPublicKey = keychain.rsa.publicKey;
     }
+    keysNotStored = !hasStoredKeys;
 
     await keychain.add(containerId, unwrappedKey);
-    if (keychain.rsa.publicKey !== visitorPublicKey) {
+    if (hasStoredKeys) {
       await keychain.store();
     }
     return { status: 'accepted' };
+  }
+
+  function forgetUnstoredKeys(): void {
+    if (keysNotStored) {
+      resetKeychain();
+      keysNotStored = false;
+    }
   }
 
   async function isAccessLinkValid(linkId: string): Promise<{ id: string }> {
@@ -151,6 +160,7 @@ const useSharingStore = defineStore('sharingManager', () => {
     createAccessLink,
     isAccessLinkValid,
     acceptAccessLink,
+    forgetUnstoredKeys,
     fetchFolderAccessLinks,
     fetchFileAccessLinks,
     shareItems,
