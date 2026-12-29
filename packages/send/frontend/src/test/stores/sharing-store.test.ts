@@ -1,9 +1,18 @@
 import useSharingStore from '@send-frontend/apps/send/stores/sharing-store';
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ref } from 'vue';
 
-import { getContainerKeyFromChallenge } from '@send-frontend/lib/challenge';
-import { Keychain, Util } from '@send-frontend/lib/keychain';
+import {
+  ChallengeResult,
+  getContainerKeyFromChallenge,
+} from '@send-frontend/lib/challenge';
+import {
+  backupKeys,
+  Keychain,
+  restoreKeys,
+  Util,
+} from '@send-frontend/lib/keychain';
 import Sharer from '@send-frontend/lib/share';
 import { trpc } from '@send-frontend/lib/trpc';
 import useKeychainStore from '@send-frontend/stores/keychain-store';
@@ -130,6 +139,30 @@ describe(`Sharing Store`, () => {
       expect(result).toEqual({ status: 'incorrect', attemptsRemaining: 2 });
       expect(getContainerKeyFromChallenge).toHaveBeenCalledTimes(1);
       expect(trpc.incrementPasswordRetryCount.mutate).not.toHaveBeenCalled();
+      expect(localStorage.length).toBe(0);
+    });
+
+    it(`drops a visitor's keys when the page closes before accepting finishes`, async () => {
+      let finishChallenge!: (result: ChallengeResult) => void;
+      vi.mocked(getContainerKeyFromChallenge).mockReturnValueOnce(
+        new Promise((resolve) => {
+          finishChallenge = resolve;
+        })
+      );
+      const { keychain } = useKeychainStore();
+      const sharingStore = useSharingStore();
+
+      const accepting = sharingStore.acceptAccessLink('link-1', 'secret');
+      sharingStore.forgetUnstoredKeys(); // the share page closes
+      finishChallenge({
+        status: 'accepted',
+        unwrappedKey: await new Keychain().container.generateContainerKey(),
+        containerId: 'shared-folder',
+      });
+      await accepting;
+
+      expect(keychain.rsa.publicKey).toBeUndefined();
+      expect(keychain.keys).toEqual({});
       expect(localStorage.length).toBe(0);
     });
 
@@ -276,6 +309,69 @@ describe(`Sharing Store`, () => {
 
         expect(keychain.rsa.publicKey).toBeUndefined();
         expect(keychain.keys).toEqual({});
+      });
+
+      it(`keeps keys a restore loaded since, when forgetting unstored ones`, async () => {
+        const { keychain } = useKeychainStore();
+        const sharingStore = useSharingStore();
+        await sharingStore.acceptAccessLink('link-1', 'secret'); // as a visitor
+        const own = new Keychain();
+        await own.rsa.generateKeyPair();
+        await own.newKeyForContainer('own-folder');
+        await keychain.load(await own.exportKeypair(), own.keys); // e.g. a restore
+
+        sharingStore.forgetUnstoredKeys();
+
+        await expect(keychain.get('own-folder')).resolves.toBeDefined();
+      });
+
+      it(`waits for a running key restore before loading the stored keys`, async () => {
+        const keychain = await signedInKeychain();
+        await keychain.newKeyForContainer('backup-only-folder');
+        await keychain.storePassPhrase('passphrase');
+        let backup: Record<string, string>;
+        let releaseBackup!: () => void;
+        const backupReleased = new Promise<void>((resolve) => {
+          releaseBackup = resolve;
+        });
+        const api = {
+          call: vi.fn(
+            async (
+              _: string,
+              body?: Record<string, string>,
+              method?: string
+            ) => {
+              if (method === 'POST') {
+                backup = body;
+                return {};
+              }
+              await backupReleased;
+              return {
+                backupContainerKeys: backup.keys,
+                backupKeypair: backup.keypair,
+                backupKeystring: backup.keystring,
+                backupSalt: backup.salt,
+              };
+            }
+          ),
+        } as never;
+        await backupKeys(keychain, api, ref(''));
+        keychain.remove('backup-only-folder');
+        await keychain.store(); // only the server backup has that key now
+
+        const restoring = restoreKeys(keychain, api);
+        const accepting = useSharingStore().acceptAccessLink(
+          'link-1',
+          'secret'
+        );
+        releaseBackup();
+        await Promise.all([restoring, accepting]);
+
+        const expected = ['backup-only-folder', 'own-folder', 'shared-folder'];
+        expect(Object.keys(keychain.keys).sort()).toEqual(expected);
+        expect(Object.keys((await storedKeychain()).keys).sort()).toEqual(
+          expected
+        );
       });
 
       it(`keeps stored keys when forgetting unstored ones`, async () => {

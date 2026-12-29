@@ -6,7 +6,11 @@ import {
   ChallengeRefusal,
   getContainerKeyFromChallenge,
 } from '@send-frontend/lib/challenge';
-import { Keychain, Util } from '@send-frontend/lib/keychain';
+import {
+  Keychain,
+  Util,
+  whenRestoreSettled,
+} from '@send-frontend/lib/keychain';
 import Sharer from '@send-frontend/lib/share';
 import useApiStore from '@send-frontend/stores/api-store';
 import useKeychainStore from '@send-frontend/stores/keychain-store';
@@ -31,10 +35,13 @@ const useSharingStore = defineStore('sharingManager', () => {
 
   const sharer = new Sharer(user as UserType, keychain as Keychain, api);
 
-  // True while the keychain in memory isn't the one stored on this device: a
-  // visitor's keypair, or keys left in memory after signing out in another tab.
-  // forgetUnstoredKeys() drops it so nothing else on the page stores it.
-  let keysNotStored = false;
+  // Public key of the keys the last accept left unstored: a visitor's keypair,
+  // or keys left in memory after signing out in another tab. Dropped when the
+  // share page closes, unless a load (e.g. a restore) has replaced them since.
+  let unstoredPublicKey: CryptoKey | undefined;
+  // Counts share-page closes, so an accept still running when its page closes
+  // drops what it leaves in memory.
+  let pageCloses = 0;
 
   const _links = ref<AccessLinks>([]);
 
@@ -71,6 +78,7 @@ const useSharingStore = defineStore('sharingManager', () => {
     linkId: string,
     password: string
   ): Promise<{ status: 'accepted' } | ChallengeRefusal> {
+    const pageClosesAtStart = pageCloses;
     const result = await getContainerKeyFromChallenge(
       linkId,
       password,
@@ -86,25 +94,35 @@ const useSharingStore = defineStore('sharingManager', () => {
     const { unwrappedKey, containerId } = result;
     // keychain.add() needs an RSA keypair to wrap the container key. Use the
     // keys stored on this device, so a signed-in user's own keys are never
-    // replaced. Without stored keys, the keypair stays in memory only.
+    // replaced. Without stored keys, the keypair stays in memory only. Wait for
+    // a running restore first, or loading could put older keys back.
+    await whenRestoreSettled(keychain as Keychain);
     const hasStoredKeys = await keychain.load();
     if (!hasStoredKeys && !keychain.rsa.publicKey) {
       await keychain.rsa.generateKeyPair();
     }
-    keysNotStored = !hasStoredKeys;
+    unstoredPublicKey = hasStoredKeys ? undefined : keychain.rsa.publicKey;
 
     await keychain.add(containerId, unwrappedKey);
     if (hasStoredKeys) {
       await keychain.store();
     }
+    if (pageCloses !== pageClosesAtStart) {
+      dropUnstoredKeys();
+    }
     return { status: 'accepted' };
   }
 
-  function forgetUnstoredKeys(): void {
-    if (keysNotStored) {
+  function dropUnstoredKeys(): void {
+    if (unstoredPublicKey && keychain.rsa.publicKey === unstoredPublicKey) {
       resetKeychain();
-      keysNotStored = false;
     }
+    unstoredPublicKey = undefined;
+  }
+
+  function forgetUnstoredKeys(): void {
+    pageCloses++;
+    dropUnstoredKeys();
   }
 
   async function isAccessLinkValid(linkId: string): Promise<{ id: string }> {

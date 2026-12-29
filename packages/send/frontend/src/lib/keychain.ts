@@ -787,6 +787,11 @@ export function restoreKeys(
   return run;
 }
 
+/** Resolves once a restore running on this keychain, if any, has finished. */
+export async function whenRestoreSettled(keychain: Keychain): Promise<void> {
+  await restoreInFlight.get(keychain)?.catch(() => {});
+}
+
 async function _restoreKeys(
   keychain: Keychain,
   api: ApiConnection,
