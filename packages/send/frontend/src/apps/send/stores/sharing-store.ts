@@ -31,6 +31,10 @@ const useSharingStore = defineStore('sharingManager', () => {
 
   const sharer = new Sharer(user as UserType, keychain as Keychain, api);
 
+  // A keypair made for a visitor who has no keys on this device. It's kept in
+  // memory for this page only, never stored.
+  let visitorPublicKey: CryptoKey | undefined;
+
   const _links = ref<AccessLinks>([]);
 
   const links = computed(() => {
@@ -79,11 +83,18 @@ const useSharingStore = defineStore('sharingManager', () => {
     }
 
     const { unwrappedKey, containerId } = result;
-    // keychain.add() needs an RSA keypair to wrap the container key.
-    await keychain.rsa.generateKeyPair();
+    // keychain.add() needs an RSA keypair to wrap the container key. Reuse the
+    // keys already on this device (loaded by init(), or else from storage);
+    // storing a new keypair would replace a signed-in user's own keys.
+    if (!keychain.rsa.publicKey && !(await keychain.load())) {
+      await keychain.rsa.generateKeyPair();
+      visitorPublicKey = keychain.rsa.publicKey;
+    }
 
     await keychain.add(containerId, unwrappedKey);
-    await keychain.store();
+    if (keychain.rsa.publicKey !== visitorPublicKey) {
+      await keychain.store();
+    }
     return { status: 'accepted' };
   }
 

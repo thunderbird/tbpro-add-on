@@ -3,9 +3,10 @@ import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getContainerKeyFromChallenge } from '@send-frontend/lib/challenge';
-import { Util } from '@send-frontend/lib/keychain';
+import { Keychain, Util } from '@send-frontend/lib/keychain';
 import Sharer from '@send-frontend/lib/share';
 import { trpc } from '@send-frontend/lib/trpc';
+import useKeychainStore from '@send-frontend/stores/keychain-store';
 
 const URL = 'http://just.kidding';
 
@@ -34,6 +35,7 @@ vi.mock('@send-frontend/lib/trpc', () => ({
 describe(`Sharing Store`, () => {
   beforeEach(() => {
     setActivePinia(createPinia());
+    localStorage.clear();
   });
 
   describe(`shareItems`, () => {
@@ -128,6 +130,87 @@ describe(`Sharing Store`, () => {
       expect(result).toEqual({ status: 'incorrect', attemptsRemaining: 2 });
       expect(getContainerKeyFromChallenge).toHaveBeenCalledTimes(1);
       expect(trpc.incrementPasswordRetryCount.mutate).not.toHaveBeenCalled();
+      expect(localStorage.length).toBe(0);
+    });
+
+    describe(`when the link is accepted`, () => {
+      beforeEach(async () => {
+        vi.mocked(getContainerKeyFromChallenge).mockResolvedValueOnce({
+          status: 'accepted',
+          unwrappedKey: await new Keychain().container.generateContainerKey(),
+          containerId: 'shared-folder',
+        });
+      });
+
+      async function storedKeychain() {
+        const stored = new Keychain();
+        await stored.load();
+        return stored;
+      }
+
+      it(`keeps the stored keys when init() hasn't loaded them yet`, async () => {
+        const own = new Keychain();
+        await own.rsa.generateKeyPair();
+        await own.newKeyForContainer('own-folder');
+        await own.store();
+        const { publicKey } = await own.exportKeypair();
+
+        await useSharingStore().acceptAccessLink('link-1', 'secret');
+
+        const stored = await storedKeychain();
+        expect((await stored.exportKeypair()).publicKey).toEqual(publicKey);
+        await expect(stored.get('own-folder')).resolves.toBeDefined();
+        await expect(stored.get('shared-folder')).resolves.toBeDefined();
+      });
+
+      it(`keeps the keypair already loaded on this page`, async () => {
+        const { keychain } = useKeychainStore();
+        await keychain.rsa.generateKeyPair();
+        await keychain.newKeyForContainer('own-folder');
+        const { publicKey } = await keychain.exportKeypair();
+
+        await useSharingStore().acceptAccessLink('link-1', 'secret');
+
+        expect((await keychain.exportKeypair()).publicKey).toEqual(publicKey);
+        await expect(keychain.get('own-folder')).resolves.toBeDefined();
+        await expect(keychain.get('shared-folder')).resolves.toBeDefined();
+        const stored = await storedKeychain();
+        expect((await stored.exportKeypair()).publicKey).toEqual(publicKey);
+      });
+
+      it(`keeps the stored keypair when no folder keys are stored`, async () => {
+        const own = new Keychain();
+        await own.rsa.generateKeyPair();
+        await own.store();
+        localStorage.removeItem('lb/keys');
+        const { publicKey } = await own.exportKeypair();
+
+        await useSharingStore().acceptAccessLink('link-1', 'secret');
+
+        const stored = await storedKeychain();
+        expect((await stored.exportKeypair()).publicKey).toEqual(publicKey);
+        await expect(stored.get('shared-folder')).resolves.toBeDefined();
+      });
+
+      it(`gives a visitor without keys a keypair for this page only`, async () => {
+        const { keychain } = useKeychainStore();
+        const sharingStore = useSharingStore();
+
+        await sharingStore.acceptAccessLink('link-1', 'secret');
+        vi.mocked(getContainerKeyFromChallenge).mockResolvedValueOnce({
+          status: 'accepted',
+          unwrappedKey: await new Keychain().container.generateContainerKey(),
+          containerId: 'second-shared-folder',
+        });
+        await sharingStore.acceptAccessLink('link-2', 'secret');
+
+        await expect(keychain.get('shared-folder')).resolves.toBeDefined();
+        await expect(
+          keychain.get('second-shared-folder')
+        ).resolves.toBeDefined();
+        expect(localStorage.getItem('lb/rsa')).toBeNull();
+        expect(localStorage.getItem('lb/keys')).toBeNull();
+      });
     });
   });
 });
