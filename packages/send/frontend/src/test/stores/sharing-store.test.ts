@@ -158,6 +158,15 @@ describe(`Sharing Store`, () => {
       };
     }
 
+    // A signed-in user's keychain as init() leaves it: loaded and stored.
+    async function signedInKeychain() {
+      const { keychain } = useKeychainStore();
+      await keychain.rsa.generateKeyPair();
+      await keychain.newKeyForContainer('own-folder');
+      await keychain.store();
+      return keychain;
+    }
+
     describe(`when the share page closes before accepting finishes`, () => {
       let finishChallenge: (result: ChallengeResult) => void;
 
@@ -185,6 +194,23 @@ describe(`Sharing Store`, () => {
         expect(keychain.rsa.publicKey).toBeUndefined();
         expect(keychain.keys).toEqual({});
         expect(localStorage).toHaveLength(0);
+      });
+
+      it(`doesn't reload the stored keys another page may be adding to`, async () => {
+        const keychain = await signedInKeychain();
+        const load = vi.spyOn(keychain, 'load');
+        let pageOpen = true;
+
+        const accepting = useSharingStore().acceptAccessLink(
+          'link-1',
+          'secret',
+          () => pageOpen
+        );
+        pageOpen = false;
+        finishChallenge(await accepted('shared-folder'));
+        await accepting;
+
+        expect(load).not.toHaveBeenCalled();
       });
 
       it(`keeps the keys of a share page opened since`, async () => {
@@ -322,15 +348,6 @@ describe(`Sharing Store`, () => {
           unwrappedKey: await new Keychain().container.generateContainerKey(),
           containerId: 'second-shared-folder',
         });
-      }
-
-      // A signed-in user's keychain as init() leaves it: loaded and stored.
-      async function signedInKeychain() {
-        const { keychain } = useKeychainStore();
-        await keychain.rsa.generateKeyPair();
-        await keychain.newKeyForContainer('own-folder');
-        await keychain.store();
-        return keychain;
       }
 
       it(`keeps the keypair already loaded on this page`, async () => {

@@ -94,6 +94,11 @@ const useSharingStore = defineStore('sharingManager', () => {
     // replaced. Without stored keys, the keypair stays in memory only. Wait for
     // a running restore first, or loading could put older keys back.
     await whenRestoreSettled(keychain as Keychain);
+    // Nothing will read this key once the page has closed, so leave the
+    // keychain alone: loading would replace keys another page is adding.
+    if (!isPageOpen()) {
+      return { status: 'accepted' };
+    }
     const hasStoredKeys = await keychain.load();
     let visitorKeys: Record<string, CryptoKey> | undefined;
     if (!hasStoredKeys && !keychain.rsa.publicKey) {
@@ -101,8 +106,8 @@ const useSharingStore = defineStore('sharingManager', () => {
       // installed over another page's.
       visitorKeys = await new Keychain().rsa.generateKeyPair();
     }
+    // The page may have closed while loading or generating.
     if (!isPageOpen()) {
-      // Nothing will read this key now, so leave the keychain alone.
       return { status: 'accepted' };
     }
     if (visitorKeys && !keychain.rsa.publicKey) {
