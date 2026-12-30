@@ -125,4 +125,14 @@ describe('AcceptAccessLink', () => {
       false
     );
   });
+
+  it('lets the store know once the page has closed', async () => {
+    store.acceptAccessLink.mockResolvedValue({ status: 'accepted' });
+    const wrapper = await submit('right');
+    const isPageOpen = store.acceptAccessLink.mock.calls[0][2];
+
+    expect(isPageOpen()).toBe(true);
+    wrapper.unmount();
+    expect(isPageOpen()).toBe(false);
+  });
 });

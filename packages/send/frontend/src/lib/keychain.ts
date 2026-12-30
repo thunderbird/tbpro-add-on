@@ -510,8 +510,8 @@ export class Keychain {
       await this.rsa.setPrivateKeyFromJwk(privateKey);
       await this.rsa.setPublicKeyFromJwk(publicKey);
 
-      // load other keys
-      this.keys = await this.fallbackToStoredKeys(keys);
+      // load other keys; none are stored after clearKeys()
+      this.keys = (await this.fallbackToStoredKeys(keys)) ?? {};
       return true;
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
     } catch (e) {
@@ -785,6 +785,11 @@ export function restoreKeys(
   });
   restoreInFlight.set(keychain, run);
   return run;
+}
+
+/** Resolves once a restore running on this keychain, if any, has finished. */
+export async function whenRestoreSettled(keychain: Keychain): Promise<void> {
+  await restoreInFlight.get(keychain)?.catch(() => {});
 }
 
 async function _restoreKeys(

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import useSharingStore from '@send-frontend/apps/send/stores/sharing-store';
 import { useL10n } from '@send-frontend/l10n';
-import { onMounted, ref } from 'vue';
+import { onMounted, onUnmounted, ref } from 'vue';
 
 import { getCanRetry } from '@send-frontend/lib/validations';
 import { useRoute } from 'vue-router';
@@ -20,6 +20,11 @@ const isLocked = ref(false);
 const route = useRoute();
 
 const sharingStore = useSharingStore();
+
+let unmounted = false;
+onUnmounted(() => {
+  unmounted = true;
+});
 
 function attemptsText(attemptsRemaining?: number) {
   if (!attemptsRemaining) return '';
@@ -41,7 +46,11 @@ async function accept() {
   }
 
   try {
-    const result = await sharingStore.acceptAccessLink(linkId, password.value);
+    const result = await sharingStore.acceptAccessLink(
+      linkId,
+      password.value,
+      () => !unmounted
+    );
     switch (result.status) {
       case 'accepted':
         emit('acceptAccessLinkComplete');
