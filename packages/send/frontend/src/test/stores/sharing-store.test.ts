@@ -1,6 +1,14 @@
 import useSharingStore from '@send-frontend/apps/send/stores/sharing-store';
 import { createPinia, setActivePinia } from 'pinia';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  MockInstance,
+  vi,
+} from 'vitest';
 import { ref } from 'vue';
 
 import {
@@ -139,8 +147,16 @@ describe(`Sharing Store`, () => {
       expect(result).toEqual({ status: 'incorrect', attemptsRemaining: 2 });
       expect(getContainerKeyFromChallenge).toHaveBeenCalledTimes(1);
       expect(trpc.incrementPasswordRetryCount.mutate).not.toHaveBeenCalled();
-      expect(localStorage.length).toBe(0);
+      expect(localStorage).toHaveLength(0);
     });
+
+    async function accepted(containerId: string): Promise<ChallengeResult> {
+      return {
+        status: 'accepted',
+        unwrappedKey: await new Keychain().container.generateContainerKey(),
+        containerId,
+      };
+    }
 
     describe(`when the share page closes before accepting finishes`, () => {
       let finishChallenge: (result: ChallengeResult) => void;
@@ -152,14 +168,6 @@ describe(`Sharing Store`, () => {
           })
         );
       });
-
-      async function accepted(containerId: string): Promise<ChallengeResult> {
-        return {
-          status: 'accepted',
-          unwrappedKey: await new Keychain().container.generateContainerKey(),
-          containerId,
-        };
-      }
 
       it(`leaves the keychain alone`, async () => {
         const { keychain } = useKeychainStore();
@@ -176,7 +184,7 @@ describe(`Sharing Store`, () => {
 
         expect(keychain.rsa.publicKey).toBeUndefined();
         expect(keychain.keys).toEqual({});
-        expect(localStorage.length).toBe(0);
+        expect(localStorage).toHaveLength(0);
       });
 
       it(`keeps the keys of a share page opened since`, async () => {
@@ -196,6 +204,80 @@ describe(`Sharing Store`, () => {
         );
         await sharingStore.acceptAccessLink('link-2', 'secret', () => true);
         finishChallenge(await accepted('shared-folder'));
+        await first;
+
+        await expect(
+          keychain.get('second-shared-folder')
+        ).resolves.toBeDefined();
+      });
+    });
+
+    describe(`when the share page closes while a visitor keypair is being made`, () => {
+      let startGenerating: (() => void) | undefined;
+      let generateKeyPair: MockInstance;
+
+      beforeEach(async () => {
+        startGenerating = undefined;
+        vi.mocked(getContainerKeyFromChallenge).mockResolvedValueOnce(
+          await accepted('shared-folder')
+        );
+        const rsa = Object.getPrototypeOf(new Keychain().rsa);
+        const generate = rsa.generateKeyPair;
+        generateKeyPair = vi
+          .spyOn(rsa, 'generateKeyPair')
+          .mockImplementationOnce(async function (this: unknown) {
+            await new Promise<void>((resolve) => {
+              startGenerating = resolve;
+            });
+            return generate.call(this);
+          });
+      });
+
+      afterEach(() => {
+        generateKeyPair.mockRestore();
+      });
+
+      async function generating() {
+        await vi.waitFor(() => expect(startGenerating).toBeDefined());
+      }
+
+      it(`doesn't keep the keypair`, async () => {
+        const { keychain } = useKeychainStore();
+        let pageOpen = true;
+        const accepting = useSharingStore().acceptAccessLink(
+          'link-1',
+          'secret',
+          () => pageOpen
+        );
+        await generating();
+
+        pageOpen = false;
+        startGenerating();
+        await accepting;
+
+        expect(keychain.rsa.publicKey).toBeUndefined();
+        expect(keychain.keys).toEqual({});
+        expect(localStorage).toHaveLength(0);
+      });
+
+      it(`keeps the keypair of a share page opened meanwhile`, async () => {
+        const { keychain } = useKeychainStore();
+        const sharingStore = useSharingStore();
+        let firstPageOpen = true;
+        const first = sharingStore.acceptAccessLink(
+          'link-1',
+          'secret',
+          () => firstPageOpen
+        );
+        await generating();
+        firstPageOpen = false;
+        sharingStore.forgetUnstoredKeys();
+
+        vi.mocked(getContainerKeyFromChallenge).mockResolvedValueOnce(
+          await accepted('second-shared-folder')
+        );
+        await sharingStore.acceptAccessLink('link-2', 'secret', () => true);
+        startGenerating();
         await first;
 
         await expect(
@@ -288,7 +370,7 @@ describe(`Sharing Store`, () => {
 
         await useSharingStore().acceptAccessLink('link-1', 'secret');
 
-        expect(localStorage.length).toBe(0);
+        expect(localStorage).toHaveLength(0);
         await expect(keychain.get('shared-folder')).resolves.toBeDefined();
       });
 
