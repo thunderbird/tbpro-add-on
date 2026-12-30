@@ -39,9 +39,6 @@ const useSharingStore = defineStore('sharingManager', () => {
   // or keys left in memory after signing out in another tab. Dropped when the
   // share page closes, unless a load (e.g. a restore) has replaced them since.
   let unstoredPublicKey: CryptoKey | undefined;
-  // Counts share-page closes, so an accept still running when its page closes
-  // drops what it leaves in memory.
-  let pageCloses = 0;
 
   const _links = ref<AccessLinks>([]);
 
@@ -76,9 +73,9 @@ const useSharingStore = defineStore('sharingManager', () => {
 
   async function acceptAccessLink(
     linkId: string,
-    password: string
+    password: string,
+    isPageOpen: () => boolean = () => true
   ): Promise<{ status: 'accepted' } | ChallengeRefusal> {
-    const pageClosesAtStart = pageCloses;
     const result = await getContainerKeyFromChallenge(
       linkId,
       password,
@@ -97,6 +94,10 @@ const useSharingStore = defineStore('sharingManager', () => {
     // replaced. Without stored keys, the keypair stays in memory only. Wait for
     // a running restore first, or loading could put older keys back.
     await whenRestoreSettled(keychain as Keychain);
+    if (!isPageOpen()) {
+      // Nothing will read this key now, so leave the keychain alone.
+      return { status: 'accepted' };
+    }
     const hasStoredKeys = await keychain.load();
     if (!hasStoredKeys && !keychain.rsa.publicKey) {
       await keychain.rsa.generateKeyPair();
@@ -107,22 +108,14 @@ const useSharingStore = defineStore('sharingManager', () => {
     if (hasStoredKeys) {
       await keychain.store();
     }
-    if (pageCloses !== pageClosesAtStart) {
-      dropUnstoredKeys();
-    }
     return { status: 'accepted' };
   }
 
-  function dropUnstoredKeys(): void {
+  function forgetUnstoredKeys(): void {
     if (unstoredPublicKey && keychain.rsa.publicKey === unstoredPublicKey) {
       resetKeychain();
     }
     unstoredPublicKey = undefined;
-  }
-
-  function forgetUnstoredKeys(): void {
-    pageCloses++;
-    dropUnstoredKeys();
   }
 
   async function isAccessLinkValid(linkId: string): Promise<{ id: string }> {

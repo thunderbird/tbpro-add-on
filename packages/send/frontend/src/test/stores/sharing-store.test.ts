@@ -142,28 +142,66 @@ describe(`Sharing Store`, () => {
       expect(localStorage.length).toBe(0);
     });
 
-    it(`drops a visitor's keys when the page closes before accepting finishes`, async () => {
-      let finishChallenge!: (result: ChallengeResult) => void;
-      vi.mocked(getContainerKeyFromChallenge).mockReturnValueOnce(
-        new Promise((resolve) => {
-          finishChallenge = resolve;
-        })
-      );
-      const { keychain } = useKeychainStore();
-      const sharingStore = useSharingStore();
+    describe(`when the share page closes before accepting finishes`, () => {
+      let finishChallenge: (result: ChallengeResult) => void;
 
-      const accepting = sharingStore.acceptAccessLink('link-1', 'secret');
-      sharingStore.forgetUnstoredKeys(); // the share page closes
-      finishChallenge({
-        status: 'accepted',
-        unwrappedKey: await new Keychain().container.generateContainerKey(),
-        containerId: 'shared-folder',
+      beforeEach(() => {
+        vi.mocked(getContainerKeyFromChallenge).mockReturnValueOnce(
+          new Promise((resolve) => {
+            finishChallenge = resolve;
+          })
+        );
       });
-      await accepting;
 
-      expect(keychain.rsa.publicKey).toBeUndefined();
-      expect(keychain.keys).toEqual({});
-      expect(localStorage.length).toBe(0);
+      async function accepted(containerId: string): Promise<ChallengeResult> {
+        return {
+          status: 'accepted',
+          unwrappedKey: await new Keychain().container.generateContainerKey(),
+          containerId,
+        };
+      }
+
+      it(`leaves the keychain alone`, async () => {
+        const { keychain } = useKeychainStore();
+        let pageOpen = true;
+
+        const accepting = useSharingStore().acceptAccessLink(
+          'link-1',
+          'secret',
+          () => pageOpen
+        );
+        pageOpen = false;
+        finishChallenge(await accepted('shared-folder'));
+        await accepting;
+
+        expect(keychain.rsa.publicKey).toBeUndefined();
+        expect(keychain.keys).toEqual({});
+        expect(localStorage.length).toBe(0);
+      });
+
+      it(`keeps the keys of a share page opened since`, async () => {
+        const { keychain } = useKeychainStore();
+        const sharingStore = useSharingStore();
+        let firstPageOpen = true;
+        const first = sharingStore.acceptAccessLink(
+          'link-1',
+          'secret',
+          () => firstPageOpen
+        );
+        firstPageOpen = false;
+        sharingStore.forgetUnstoredKeys();
+
+        vi.mocked(getContainerKeyFromChallenge).mockResolvedValueOnce(
+          await accepted('second-shared-folder')
+        );
+        await sharingStore.acceptAccessLink('link-2', 'secret', () => true);
+        finishChallenge(await accepted('shared-folder'));
+        await first;
+
+        await expect(
+          keychain.get('second-shared-folder')
+        ).resolves.toBeDefined();
+      });
     });
 
     describe(`when the link is accepted`, () => {
